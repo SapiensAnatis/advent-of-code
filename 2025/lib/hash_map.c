@@ -7,7 +7,6 @@
 #include "lib/debug.h"
 #include "lib/fatal_error.h"
 #include "lib/hash_fns.h"
-#include "lib/vector.h"
 
 #include <stddef.h>
 #include <stdlib.h>
@@ -31,7 +30,8 @@ static struct HashMapEntry hash_map_create_new_entry(const struct HashMap* hash_
                                                      const void* key, const void* value) {
     struct HashMapEntry new_entry;
     new_entry.key = arena_alloc_aligned(hash_map->arena, hash_map->key_size, alignof(max_align_t));
-    new_entry.value = arena_alloc_aligned(hash_map->arena, hash_map->value_size, alignof(max_align_t));
+    new_entry.value =
+        arena_alloc_aligned(hash_map->arena, hash_map->value_size, alignof(max_align_t));
 
     if (new_entry.key == nullptr || new_entry.value == nullptr) {
         FATAL_ERROR("Failed to allocate hash map entry key and value");
@@ -58,12 +58,12 @@ static struct HashMapEntry hash_map_create_new_entry(const struct HashMap* hash_
 static const struct HashMapEntry* hash_map_get_entry_ptr(const struct HashMap* hash_map,
                                                          const void* key) {
     const struct HashMapBucket* bucket = hash_map_get_bucket(hash_map, key);
-    if (bucket->entries == nullptr) {
+    if (bucket->entries.inner == nullptr) {
         return nullptr;
     }
 
-    for (size_t i = 0; i < vector_size(bucket->entries); i++) {
-        const struct HashMapEntry* entry = vector_at(bucket->entries, i);
+    for (size_t i = 0; i < HashMapEntry_vector_size(bucket->entries); i++) {
+        const struct HashMapEntry* entry = HashMapEntry_vector_at(bucket->entries, i);
         if (hash_map->equal_fn(key, entry->key)) {
             return entry;
         }
@@ -166,22 +166,22 @@ void* hash_map_get_value_ptr_or_add_default(struct HashMap* hash_map, const void
     // Get bucket, not entry, to avoid rehashing
     struct HashMapBucket* bucket = hash_map_get_bucket(hash_map, key);
 
-    if (bucket->entries != nullptr) {
-        for (size_t i = 0; i < vector_size(bucket->entries); i++) {
-            const struct HashMapEntry* entry = vector_at(bucket->entries, i);
+    if (bucket->entries.inner != nullptr) {
+        for (size_t i = 0; i < HashMapEntry_vector_size(bucket->entries); i++) {
+            const struct HashMapEntry* entry = HashMapEntry_vector_at(bucket->entries, i);
             if (hash_map->equal_fn(key, entry->key)) {
                 return entry->value;
             }
         }
     }
 
-    if (bucket->entries == nullptr) {
-        bucket->entries = vector_create(sizeof(struct HashMapEntry), hash_map->arena);
+    if (bucket->entries.inner == nullptr) {
+        bucket->entries = HashMapEntry_vector_create(hash_map->arena);
     }
 
     const struct HashMapEntry new_entry = hash_map_create_new_entry(hash_map, key, nullptr);
 
-    vector_append(bucket->entries, &new_entry);
+    HashMapEntry_vector_append(bucket->entries, &new_entry);
 
     hash_map->total_values_count += 1;
     hash_map_resize_if_needed(hash_map);
@@ -211,12 +211,12 @@ bool hash_map_contains_key(const struct HashMap* hash_map, const void* key) {
 bool hash_map_try_add(struct HashMap* hash_map, const void* key, const void* value) {
     struct HashMapBucket* bucket = hash_map_get_bucket(hash_map, key);
 
-    if (bucket->entries == nullptr) {
-        bucket->entries = vector_create(sizeof(struct HashMapEntry), hash_map->arena);
+    if (bucket->entries.inner == nullptr) {
+        bucket->entries = HashMapEntry_vector_create(hash_map->arena);
     }
 
-    for (size_t i = 0; i < vector_size(bucket->entries); i++) {
-        const struct HashMapEntry* entry = vector_at(bucket->entries, i);
+    for (size_t i = 0; i < HashMapEntry_vector_size(bucket->entries); i++) {
+        const struct HashMapEntry* entry = HashMapEntry_vector_at(bucket->entries, i);
         if (hash_map->equal_fn(key, entry->key)) {
             // Value already exists
             DEBUG_PRINT("Value to add already existed in hash map");
@@ -225,7 +225,7 @@ bool hash_map_try_add(struct HashMap* hash_map, const void* key, const void* val
     }
 
     const struct HashMapEntry new_entry = hash_map_create_new_entry(hash_map, key, value);
-    vector_append(bucket->entries, &new_entry);
+    HashMapEntry_vector_append(bucket->entries, &new_entry);
 
     hash_map->total_values_count += 1;
 
@@ -250,7 +250,8 @@ void hash_map_ensure_capacity(struct HashMap* hash_map, const size_t capacity) {
         return;
     }
 
-    struct HashMapBucket* new_buckets = ARENA_ALLOC_N(hash_map->arena, struct HashMapBucket, new_buckets_len);
+    struct HashMapBucket* new_buckets =
+        ARENA_ALLOC_N(hash_map->arena, struct HashMapBucket, new_buckets_len);
     memset(new_buckets, 0, sizeof(struct HashMapBucket) * new_buckets_len);
 
     hash_map->total_values_count = 0;
@@ -258,24 +259,24 @@ void hash_map_ensure_capacity(struct HashMap* hash_map, const size_t capacity) {
     for (size_t i = 0; i < hash_map->buckets_len; i++) {
         const struct HashMapBucket* bucket = &hash_map->buckets[i];
 
-        if (bucket->entries == nullptr) {
+        if (bucket->entries.inner == nullptr) {
             continue; // No work to do
         }
 
-        while (vector_size(bucket->entries) > 0) {
+        while (HashMapEntry_vector_size(bucket->entries) > 0) {
             struct HashMapEntry old_entry;
-            vector_pop(bucket->entries, &old_entry);
+            HashMapEntry_vector_pop(bucket->entries, &old_entry);
 
             const size_t new_bucket_idx =
                 get_bucket_index(new_buckets_len, hash_map->hash_fn, old_entry.key);
             struct HashMapBucket* new_bucket = &new_buckets[new_bucket_idx];
 
-            if (new_bucket->entries == nullptr) {
-                new_bucket->entries = vector_create(sizeof(struct HashMapEntry), hash_map->arena);
+            if (new_bucket->entries.inner == nullptr) {
+                new_bucket->entries = HashMapEntry_vector_create(hash_map->arena);
             }
 
             // Move semantics!!!!
-            vector_append(new_bucket->entries, &old_entry);
+            HashMapEntry_vector_append(new_bucket->entries, &old_entry);
             hash_map->total_values_count += 1;
         }
     }
@@ -300,11 +301,11 @@ size_t hash_map_size(const struct HashMap* hash_map) { return hash_map->total_va
 bool hash_map_try_remove(struct HashMap* hash_map, const void* key) {
     struct HashMapBucket* bucket = hash_map_get_bucket(hash_map, key);
 
-    if (bucket->entries != nullptr && vector_size(bucket->entries) != 0) {
-        for (size_t i = 0; i < vector_size(bucket->entries); i++) {
-            const struct HashMapEntry* entry = vector_at(bucket->entries, i);
+    if (bucket->entries.inner != nullptr && HashMapEntry_vector_size(bucket->entries) != 0) {
+        for (size_t i = 0; i < HashMapEntry_vector_size(bucket->entries); i++) {
+            const struct HashMapEntry* entry = HashMapEntry_vector_at(bucket->entries, i);
             if (hash_map->equal_fn(key, entry->key)) {
-                vector_remove_at(bucket->entries, i);
+                HashMapEntry_vector_remove_at(bucket->entries, i);
                 return true;
             }
         }
@@ -324,8 +325,8 @@ bool hash_map_try_remove(struct HashMap* hash_map, const void* key) {
 struct HashMapIterator hash_map_iterator_create(const struct HashMap* hash_map) {
     for (size_t bucket_idx = 0; bucket_idx < hash_map->buckets_len; bucket_idx++) {
         const struct HashMapBucket* bucket = &hash_map->buckets[bucket_idx];
-        if (bucket->entries != nullptr && vector_size(bucket->entries) != 0) {
-            const struct HashMapEntry* entry = vector_at(bucket->entries, 0);
+        if (bucket->entries.inner != nullptr && HashMapEntry_vector_size(bucket->entries) != 0) {
+            const struct HashMapEntry* entry = HashMapEntry_vector_at(bucket->entries, 0);
             return (struct HashMapIterator){
                 .hash_map = hash_map,
                 .bucket_idx = bucket_idx,
@@ -352,11 +353,11 @@ struct HashMapIterator hash_map_iterator_create(const struct HashMap* hash_map) 
 bool hash_map_iterator_move_next(struct HashMapIterator* iter) {
     const struct HashMapBucket* current_bucket = &iter->hash_map->buckets[iter->bucket_idx];
 
-    if (iter->bucket_entry_idx + 1 < vector_size(current_bucket->entries)) {
+    if (iter->bucket_entry_idx + 1 < HashMapEntry_vector_size(current_bucket->entries)) {
         iter->bucket_entry_idx += 1;
 
         const struct HashMapEntry* entry =
-            vector_at(current_bucket->entries, iter->bucket_entry_idx);
+            HashMapEntry_vector_at(current_bucket->entries, iter->bucket_entry_idx);
         iter->current_key = entry->key;
         iter->current_value = entry->value;
 
@@ -366,11 +367,11 @@ bool hash_map_iterator_move_next(struct HashMapIterator* iter) {
     for (size_t bucket_idx = iter->bucket_idx + 1; bucket_idx < iter->hash_map->buckets_len;
          bucket_idx++) {
         const struct HashMapBucket* bucket = &iter->hash_map->buckets[bucket_idx];
-        if (bucket->entries != nullptr && vector_size(bucket->entries) != 0) {
+        if (bucket->entries.inner != nullptr && HashMapEntry_vector_size(bucket->entries) != 0) {
             iter->bucket_idx = bucket_idx;
             iter->bucket_entry_idx = 0;
 
-            const struct HashMapEntry* entry = vector_at(bucket->entries, 0);
+            const struct HashMapEntry* entry = HashMapEntry_vector_at(bucket->entries, 0);
             iter->current_key = entry->key;
             iter->current_value = entry->value;
 

@@ -3,11 +3,12 @@
 
 #include "lib/arena.h"
 #include "lib/string_view.h"
+#include "lib/vector.h"
 
 #include <stddef.h>
 
 struct String {
-    struct Vector* char_buffer;
+    struct CharVector char_buffer;
     struct Arena* arena;
 };
 

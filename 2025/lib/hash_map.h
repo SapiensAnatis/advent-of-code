@@ -14,8 +14,10 @@ struct HashMapEntry {
     void* value;
 };
 
+DECLARE_VECTOR(HashMapEntry, struct HashMapEntry)
+
 struct HashMapBucket {
-    struct Vector* entries; // vector<HashMapEntry>
+    struct HashMapEntryVector entries; // entries.inner is nullptr until first insert
 };
 
 struct HashMap {

@@ -4,7 +4,6 @@
 #include "lib/debug.h"
 #include "lib/file.h"
 #include "lib/grid.h"
-#include "lib/vector.h"
 
 #include <assert.h>
 #include <stddef.h>
@@ -66,7 +65,7 @@ int32_t day04_part2(FILE* file, struct Arena* arena) {
         abort();
     }
 
-    struct Vector* coords_to_edit = vector_create(sizeof(struct GridCoordinate), arena);
+    struct GridCoordinateVector coords_to_edit = GridCoordinate_vector_create(arena);
 
     // Find initial squares that can be removed
     for (grid_coord x = 0; x < grid->size_x; x++) {
@@ -81,7 +80,7 @@ int32_t day04_part2(FILE* file, struct Arena* arena) {
             if (paper_squares_count < 4) {
                 // Reachable; can be removed
                 struct GridCoordinate coords = {.x = x, .y = y};
-                vector_append(coords_to_edit, &coords);
+                GridCoordinate_vector_append(coords_to_edit, &coords);
             }
         }
     }
@@ -93,7 +92,7 @@ int32_t day04_part2(FILE* file, struct Arena* arena) {
 
     do {
         struct GridCoordinate coord;
-        vector_pop(coords_to_edit, &coord);
+        GridCoordinate_vector_pop(coords_to_edit, &coord);
 
         // The co-ordinates we queue up are not guaranteed to be unique, so check if we have
         // already removed a paper roll here
@@ -118,12 +117,12 @@ int32_t day04_part2(FILE* file, struct Arena* arena) {
                 get_adjacent_paper_count(grid, neighbour_coord.x, neighbour_coord.y);
 
             if (paper_squares_count < 4) {
-                vector_append(
+                GridCoordinate_vector_append(
                     coords_to_edit,
                     &neighbour_coord); // NOTE: this overwrites coord, do not use after this point
             }
         }
-    } while (vector_size(coords_to_edit) > 0);
+    } while (GridCoordinate_vector_size(coords_to_edit) > 0);
 
     return removed_paper_count;
 }

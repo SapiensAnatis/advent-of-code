@@ -6,6 +6,7 @@
 #define AOC2025_LIB_GRID_H
 
 #include "lib/arena.h"
+#include "lib/vector.h"
 
 #include <stdint.h>
 
@@ -22,6 +23,8 @@ struct GridCoordinate {
     grid_coord x;
     grid_coord y;
 };
+
+DECLARE_VECTOR(GridCoordinate, struct GridCoordinate)
 
 struct GridAdjacentSquares {
     uint8_t count;

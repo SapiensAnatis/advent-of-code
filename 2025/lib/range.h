@@ -5,6 +5,8 @@
 #ifndef AOC2025_LIB_RANGE_H
 #define AOC2025_LIB_RANGE_H
 
+#include "lib/vector.h"
+
 #include <stdint.h>
 
 /**
@@ -14,6 +16,8 @@ struct Range {
     int64_t start;
     int64_t end;
 };
+
+DECLARE_VECTOR(Range, struct Range)
 
 bool range_test(const struct Range* range, int64_t value);
 

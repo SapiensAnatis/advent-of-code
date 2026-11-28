@@ -20,11 +20,15 @@ struct JunctionBox {
     uint32_t circuit_no; // 0 = no circuit
 };
 
+DECLARE_VECTOR(JunctionBox, struct JunctionBox)
+
 struct JunctionBoxPair {
     struct JunctionBox* box_1;
     struct JunctionBox* box_2;
     uint64_t distance_sq;
 };
+
+DECLARE_VECTOR(JunctionBoxPair, struct JunctionBoxPair)
 
 static uint64_t calc_distance_sq(const struct JunctionBox* box_1, const struct JunctionBox* box_2) {
     const int64_t dx = (int64_t)box_1->x - (int64_t)box_2->x;
@@ -65,7 +69,7 @@ static int compare_uint32_t_desc(const void* a, const void* b) {
 uint32_t day08_part1(FILE* file, bool example, struct Arena* arena) {
     char buffer[256];
 
-    struct Vector* box_positions = vector_create(sizeof(struct JunctionBox), arena);
+    struct JunctionBoxVector box_positions = JunctionBox_vector_create(arena);
 
     while (read_line(file, buffer, sizeof(buffer))) {
         struct StringSplitIterator iter = string_split_create(buffer, ",", STRING_SPLIT_DEFAULT);
@@ -86,17 +90,17 @@ uint32_t day08_part1(FILE* file, bool example, struct Arena* arena) {
 
         struct JunctionBox pos = {.x = coords[0], .y = coords[1], .z = coords[2], .circuit_no = 0};
 
-        vector_append(box_positions, &pos);
+        JunctionBox_vector_append(box_positions, &pos);
     }
 
     const size_t max_pair_count = example ? 10 : 1000;
 
-    struct Vector* box_pairs = vector_create(sizeof(struct JunctionBoxPair), arena);
+    struct JunctionBoxPairVector box_pairs = JunctionBoxPair_vector_create(arena);
 
-    for (size_t i = 0; i < vector_size(box_positions); i++) {
-        struct JunctionBox* box_1 = vector_at(box_positions, i);
-        for (size_t j = i + 1; j < vector_size(box_positions); j++) {
-            struct JunctionBox* box_2 = vector_at(box_positions, j);
+    for (size_t i = 0; i < JunctionBox_vector_size(box_positions); i++) {
+        struct JunctionBox* box_1 = JunctionBox_vector_at(box_positions, i);
+        for (size_t j = i + 1; j < JunctionBox_vector_size(box_positions); j++) {
+            struct JunctionBox* box_2 = JunctionBox_vector_at(box_positions, j);
             const uint64_t distance_sq = calc_distance_sq(box_1, box_2);
 
             const struct JunctionBoxPair pair = {
@@ -105,18 +109,19 @@ uint32_t day08_part1(FILE* file, bool example, struct Arena* arena) {
             // We only need to check the N closest pairs, and if we don't impose some sort of
             // limit, as the input is 1000 lines, we will have 1000^2 = 1 million pairs in our
             // vector.
-            if (vector_size(box_pairs) < max_pair_count) {
-                vector_append(box_pairs, &pair);
+            if (JunctionBoxPair_vector_size(box_pairs) < max_pair_count) {
+                JunctionBoxPair_vector_append(box_pairs, &pair);
                 // TODO: perhaps a tree or some sort would be nice here for not requiring an
                 // explicit sort step each time
-                vector_sort(box_pairs, compare_box_pairs);
+                JunctionBoxPair_vector_sort(box_pairs, compare_box_pairs);
             } else {
-                const struct JunctionBoxPair* furthest_pair = vector_back(box_pairs);
+                const struct JunctionBoxPair* furthest_pair =
+                    JunctionBoxPair_vector_back(box_pairs);
                 if (pair.distance_sq < furthest_pair->distance_sq) {
-                    vector_pop(box_pairs, nullptr);
-                    vector_append(box_pairs, &pair);
+                    JunctionBoxPair_vector_pop(box_pairs, nullptr);
+                    JunctionBoxPair_vector_append(box_pairs, &pair);
                     // Sort again: new pair might not belong at the end of the vector.
-                    vector_sort(box_pairs, compare_box_pairs);
+                    JunctionBoxPair_vector_sort(box_pairs, compare_box_pairs);
                 }
             }
         }
@@ -126,8 +131,10 @@ uint32_t day08_part1(FILE* file, bool example, struct Arena* arena) {
     size_t made_connections_count = 0;
 
     // Iterate through the sorted vector
-    for (size_t i = 0; i < vector_size(box_pairs) && made_connections_count < max_pair_count; i++) {
-        const struct JunctionBoxPair* pair = vector_at(box_pairs, i);
+    for (size_t i = 0;
+         i < JunctionBoxPair_vector_size(box_pairs) && made_connections_count < max_pair_count;
+         i++) {
+        const struct JunctionBoxPair* pair = JunctionBoxPair_vector_at(box_pairs, i);
         if (pair->box_1->circuit_no == 0 && pair->box_2->circuit_no == 0) {
             // Create a new circuit
             DEBUG_PRINT("Connecting Box(%u,%u,%u) to Box(%u,%u,%u) in new circuit %d",
@@ -164,8 +171,8 @@ uint32_t day08_part1(FILE* file, bool example, struct Arena* arena) {
             const uint32_t target_circuit_no_1 = pair->box_1->circuit_no;
             const uint32_t target_circuit_no_2 = pair->box_2->circuit_no;
 
-            for (size_t j = 0; j < vector_size(box_positions); j++) {
-                struct JunctionBox* box = vector_at(box_positions, j);
+            for (size_t j = 0; j < JunctionBox_vector_size(box_positions); j++) {
+                struct JunctionBox* box = JunctionBox_vector_at(box_positions, j);
                 if (box->circuit_no == target_circuit_no_1 ||
                     box->circuit_no == target_circuit_no_2) {
                     DEBUG_PRINT("Moving Box(%u,%u,%u) from circuit %d to circuit %d", box->x,
@@ -186,8 +193,8 @@ uint32_t day08_part1(FILE* file, bool example, struct Arena* arena) {
     }
 
     uint32_t circuit_sizes[1000] = {0};
-    for (size_t j = 0; j < vector_size(box_positions); j++) {
-        const struct JunctionBox* box = vector_at(box_positions, j);
+    for (size_t j = 0; j < JunctionBox_vector_size(box_positions); j++) {
+        const struct JunctionBox* box = JunctionBox_vector_at(box_positions, j);
         assert(box->circuit_no < 1000);
         if (box->circuit_no != 0) {
             circuit_sizes[box->circuit_no] += 1;

@@ -6,7 +6,6 @@
 #include "lib/range.h"
 #include "lib/string_split.h"
 #include "lib/string_view.h"
-#include "lib/vector.h"
 
 #include <assert.h>
 #include <stdint.h>
@@ -14,10 +13,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-static struct Vector* parse_ranges(FILE* file, struct Arena* arena) {
+static struct RangeVector parse_ranges(FILE* file, struct Arena* arena) {
     char line_buf[256];
 
-    struct Vector* range_vector = vector_create(sizeof(struct Range), arena);
+    struct RangeVector range_vector = Range_vector_create(arena);
 
     while (read_line(file, line_buf, sizeof(line_buf))) {
         if (line_buf[0] == '\0') {
@@ -44,17 +43,17 @@ static struct Vector* parse_ranges(FILE* file, struct Arena* arena) {
             abort();
         }
 
-        vector_append(range_vector, &range);
+        Range_vector_append(range_vector, &range);
     }
 
-    DEBUG_PRINT("Created %ld ranges", vector_size(range_vector));
+    DEBUG_PRINT("Created %ld ranges", Range_vector_size(range_vector));
 
     return range_vector;
 }
 
 int32_t day05_part1(FILE* file, struct Arena* arena) {
 
-    struct Vector* range_vector = parse_ranges(file, arena);
+    struct RangeVector range_vector = parse_ranges(file, arena);
 
     int32_t fresh_ids = 0;
     char line_buf[256];
@@ -68,8 +67,8 @@ int32_t day05_part1(FILE* file, struct Arena* arena) {
             abort();
         }
 
-        for (size_t i = 0; i < vector_size(range_vector); i++) {
-            const struct Range* range = vector_at(range_vector, i);
+        for (size_t i = 0; i < Range_vector_size(range_vector); i++) {
+            const struct Range* range = Range_vector_at(range_vector, i);
             if (range_test(range, id_value)) {
                 fresh_ids += 1;
                 break; // Don't check against other ranges
@@ -81,23 +80,23 @@ int32_t day05_part1(FILE* file, struct Arena* arena) {
 }
 
 int64_t day05_part2(FILE* file, struct Arena* arena) {
-    struct Vector* range_vector = parse_ranges(file, arena);
+    struct RangeVector range_vector = parse_ranges(file, arena);
 
     while (true) {
-        struct Vector* merged_range_vector = vector_create(sizeof(struct Range), arena);
+        struct RangeVector merged_range_vector = Range_vector_create(arena);
         bool any_merged = false;
 
-        for (size_t i = 0; i < vector_size(range_vector); i++) {
-            const struct Range* range_i = vector_at(range_vector, i);
+        for (size_t i = 0; i < Range_vector_size(range_vector); i++) {
+            const struct Range* range_i = Range_vector_at(range_vector, i);
             bool i_merged = false;
 
-            for (size_t j = i + 1; j < vector_size(range_vector); j++) {
-                const struct Range* range_j = vector_at(range_vector, j);
+            for (size_t j = i + 1; j < Range_vector_size(range_vector); j++) {
+                const struct Range* range_j = Range_vector_at(range_vector, j);
 
                 struct Range range_merged = {0};
                 if (range_try_merge(range_i, range_j, &range_merged)) {
-                    vector_append(merged_range_vector, &range_merged);
-                    vector_remove_at(range_vector, j);
+                    Range_vector_append(merged_range_vector, &range_merged);
+                    Range_vector_remove_at(range_vector, j);
                     i_merged = true;
                     any_merged = true;
                     break;
@@ -105,7 +104,7 @@ int64_t day05_part2(FILE* file, struct Arena* arena) {
             }
 
             if (!i_merged) {
-                vector_append(merged_range_vector, range_i);
+                Range_vector_append(merged_range_vector, range_i);
             }
         }
 
@@ -118,12 +117,12 @@ int64_t day05_part2(FILE* file, struct Arena* arena) {
         }
     }
 
-    DEBUG_PRINT("Created %ld merged ranges", vector_size(range_vector));
+    DEBUG_PRINT("Created %ld merged ranges", Range_vector_size(range_vector));
 
     int64_t result = 0;
 
-    for (size_t i = 0; i < vector_size(range_vector); i++) {
-        const struct Range* range_i = vector_at(range_vector, i);
+    for (size_t i = 0; i < Range_vector_size(range_vector); i++) {
+        const struct Range* range_i = Range_vector_at(range_vector, i);
         const int64_t size = llabs(range_i->end - range_i->start) + 1; // +1: inclusive range
 
         range_debug_print(range_i);
