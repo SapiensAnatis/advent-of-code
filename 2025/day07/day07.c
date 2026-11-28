@@ -1,5 +1,6 @@
 #include "day07/day07.h"
 
+#include "lib/arena.h"
 #include "lib/debug.h"
 #include "lib/fatal_error.h"
 #include "lib/file.h"
@@ -22,8 +23,8 @@ static grid_coord get_initial_beam_pos(const struct Grid* grid) {
     FATAL_ERROR("Failed to find initial beam position");
 }
 
-int64_t day07_part1(FILE* file) {
-    struct Grid* grid = grid_create(read_all_text(file));
+int64_t day07_part1(FILE* file, struct Arena* arena) {
+    struct Grid* grid = grid_create(read_all_text(file, arena), arena);
 
     // Basic idea: split the beam at each ^ square and maintain a set of the x co-ordinates where
     // the beam currently is, which will be used in the iteration covering the next row to build
@@ -32,7 +33,7 @@ int64_t day07_part1(FILE* file) {
     // the same square.
 
     struct HashSet x_with_beam =
-        hash_set_create(sizeof(grid_coord), hash_ptrdiff_t, equal_ptrdiff_t);
+        hash_set_create(sizeof(grid_coord), hash_ptrdiff_t, equal_ptrdiff_t, arena);
 
     const grid_coord initial_beam_pos = get_initial_beam_pos(grid);
     hash_set_try_add(&x_with_beam, &initial_beam_pos);
@@ -81,21 +82,18 @@ int64_t day07_part1(FILE* file) {
         }
     }
 
-    grid_free(grid);
-    hash_set_free(&x_with_beam);
-
     return split_count;
 }
 
-uint64_t day07_part2(FILE* file) {
-    struct Grid* grid = grid_create(read_all_text(file));
+uint64_t day07_part2(FILE* file, struct Arena* arena) {
+    struct Grid* grid = grid_create(read_all_text(file, arena), arena);
 
     // The idea here is to no longer store x positions in a unique set, but store a hash map of
     // (x position, number of beams). Then each splitter creates 1 new timeline. We can't store
     // the positions directly as that will require too much space, so we group them in a hash map
 
     struct HashMap x_position_map =
-        hash_map_create(sizeof(grid_coord), sizeof(uint64_t), hash_ptrdiff_t, equal_ptrdiff_t);
+        hash_map_create(sizeof(grid_coord), sizeof(uint64_t), hash_ptrdiff_t, equal_ptrdiff_t, arena);
 
     const grid_coord initial_beam_pos = get_initial_beam_pos(grid);
     const uint64_t initial_beam_count = 1;
@@ -153,9 +151,6 @@ uint64_t day07_part2(FILE* file) {
     do {
         result += *(uint64_t*)hash_map_iterator.current_value;
     } while (hash_map_iterator_move_next(&hash_map_iterator));
-
-    hash_map_free(&x_position_map);
-    grid_free(grid);
 
     return result;
 }

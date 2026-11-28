@@ -3,27 +3,32 @@ extern "C" {
 #include "lib/file.h"
 }
 
+#include "gtest/gtest.h"
+#include "test_utils.hpp"
+
 #include <cstdint>
 #include <cstdio>
 
-#include "gtest/gtest.h"
+namespace {
+class Day08Test : public ArenaTest<> {};
+} // namespace
 
-TEST(day08part1, example) {
-    FILE* example = get_example_input(8);
+TEST_F(Day08Test, Part1Example) {
+    FILE* const example = get_example_input(8);
 
-    const uint32_t answer = day08_part1(example, true);
-    printf("answer = %d", answer);
+    const uint32_t answer = day08_part1(example, true, arena.get());
+    printf("answer = %d\n", answer);
 
     ASSERT_EQ(40, answer);
 }
 
-TEST(day08part1, real) {
-    FILE* real = get_real_input(8);
+TEST_F(Day08Test, Part1Real) {
+    FILE* const real = get_real_input(8);
 
-    const uint32_t answer = day08_part1(real, false);
-    printf("answer = %d", answer);
+    const uint32_t answer = day08_part1(real, false, arena.get());
+    printf("answer = %d\n", answer);
 }
 
-TEST(day08part2, example) {}
+TEST_F(Day08Test, Part2Example) {}
 
-TEST(day08part2, real) {}
+TEST_F(Day08Test, Part2Real) {}

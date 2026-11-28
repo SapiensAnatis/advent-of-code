@@ -1,7 +1,7 @@
 #include "day06/day06.h"
 
+#include "lib/arena.h"
 #include "lib/debug.h"
-#include "lib/deleter.h"
 #include "lib/file.h"
 #include "lib/string_split.h"
 #include "lib/string_view.h"
@@ -18,11 +18,6 @@ struct MathProblem {
     struct Vector* operand_pos; // vector<size_t>
     char operator_ch;
 };
-
-static void free_math_problem(void* problem) {
-    vector_free(((struct MathProblem*)problem)->operands);
-    vector_free(((struct MathProblem*)problem)->operand_pos);
-}
 
 static bool is_operator(const char c) { return c == '+' || c == '*'; }
 
@@ -50,8 +45,8 @@ static void debug_print_math_problem(const struct MathProblem* problem) {
 #endif
 }
 
-static struct Vector* parse_math_problems(FILE* file) {
-    struct Vector* problems = vector_create(sizeof(struct MathProblem), free_math_problem);
+static struct Vector* parse_math_problems(FILE* file, struct Arena* arena) {
+    struct Vector* problems = vector_create(sizeof(struct MathProblem), arena);
 
     // Read the first line, and initialise our problems, each with their first number
     char buf[4096];
@@ -66,8 +61,8 @@ static struct Vector* parse_math_problems(FILE* file) {
 
     do {
         struct MathProblem problem = {
-            .operands = vector_create(sizeof(int32_t), DEFAULT_DELETER),
-            .operand_pos = vector_create(sizeof(size_t), DEFAULT_DELETER),
+            .operands = vector_create(sizeof(int32_t), arena),
+            .operand_pos = vector_create(sizeof(size_t), arena),
             .operator_ch = '+',
         };
 
@@ -157,8 +152,8 @@ static int64_t solve_problem(const struct MathProblem* problem) {
     return local_result;
 }
 
-int64_t day06_part1(FILE* file) {
-    struct Vector* problems = parse_math_problems(file);
+int64_t day06_part1(FILE* file, struct Arena* arena) {
+    struct Vector* problems = parse_math_problems(file, arena);
 
     int64_t result = 0;
 
@@ -166,8 +161,6 @@ int64_t day06_part1(FILE* file) {
         const struct MathProblem* problem = vector_at(problems, i);
         result += solve_problem(problem);
     }
-
-    vector_free(problems);
 
     return result;
 }
@@ -209,16 +202,15 @@ static uint8_t extract_digit_right(const int32_t number, const uint8_t digit_ind
     return unit_place;
 }
 
-int64_t day06_part2(FILE* file) {
-    struct Vector* problems = parse_math_problems(file);
-    struct Vector* transformed_problems =
-        vector_create(sizeof(struct MathProblem), free_math_problem);
+int64_t day06_part2(FILE* file, struct Arena* arena) {
+    struct Vector* problems = parse_math_problems(file, arena);
+    struct Vector* transformed_problems = vector_create(sizeof(struct MathProblem), arena);
 
     for (size_t i = 0; i < vector_size(problems); i++) {
         const struct MathProblem* problem = vector_at(problems, i);
 
         struct MathProblem transformed_problem = {
-            .operands = vector_create(sizeof(int32_t), DEFAULT_DELETER),
+            .operands = vector_create(sizeof(int32_t), arena),
             .operand_pos = nullptr, // Don't care
             .operator_ch = problem->operator_ch,
         };
@@ -294,9 +286,6 @@ int64_t day06_part2(FILE* file) {
         const struct MathProblem* transformed_problem = vector_at(transformed_problems, i);
         result += solve_problem(transformed_problem);
     }
-
-    vector_free(problems);
-    vector_free(transformed_problems);
 
     return result;
 }

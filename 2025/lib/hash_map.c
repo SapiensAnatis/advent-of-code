@@ -3,6 +3,7 @@
 //
 #include "lib/hash_map.h"
 
+#include "lib/arena.h"
 #include "lib/debug.h"
 #include "lib/fatal_error.h"
 #include "lib/hash_fns.h"
@@ -26,32 +27,11 @@ static struct HashMapBucket* hash_map_get_bucket(const struct HashMap* hash_map,
     return &hash_map->buckets[index];
 }
 
-static void hash_map_entry_free(void* entry) {
-    // DEBUG_PRINT("Destroying hash map entry at %p", entry);
-    // TODO: allow specifying key and value deleters
-    // until then, the below is correct-ish
-    // At that time, consider expanding vector to allow passing context to deleters, so we don't
-    // have to store the deleter in each HashMapEntry, and can pass the hash map as context, which
-    // contains just one copy of key/value deleters
-    struct HashMapEntry* casted_entry = entry;
-    free(casted_entry->key);
-    free(casted_entry->value);
-}
-
-static void hash_map_buckets_free(struct HashMap* hash_map) {
-    for (size_t i = 0; i < hash_map->buckets_len; i++) {
-        const struct HashMapBucket* bucket = &hash_map->buckets[i];
-        vector_free(bucket->entries);
-    }
-
-    free(hash_map->buckets);
-}
-
 static struct HashMapEntry hash_map_create_new_entry(const struct HashMap* hash_map,
                                                      const void* key, const void* value) {
     struct HashMapEntry new_entry;
-    new_entry.key = malloc(hash_map->key_size);
-    new_entry.value = malloc(hash_map->value_size);
+    new_entry.key = arena_alloc_aligned(hash_map->arena, hash_map->key_size, alignof(max_align_t));
+    new_entry.value = arena_alloc_aligned(hash_map->arena, hash_map->value_size, alignof(max_align_t));
 
     if (new_entry.key == nullptr || new_entry.value == nullptr) {
         FATAL_ERROR("Failed to allocate hash map entry key and value");
@@ -114,18 +94,17 @@ static void hash_map_resize_if_needed(struct HashMap* hash_map) {
  * @param value_size The size of the value type.
  * @param hash_fn The function that should be used to hash keys.
  * @param equal_fn The function that should be used to compare the equality of keys.
+ * @param arena The arena to use for allocation.
  * @return A hash map struct.
  */
 struct HashMap hash_map_create(const size_t key_size, const size_t value_size, const HashFn hash_fn,
-                               const EqualFn equal_fn) {
-
-    // n.b. MUST use calloc, as we often access new buckets and check if the vector is a nullptr,
-    // for lazy creation, but this is UB if we do not zero the bucket array
+                               const EqualFn equal_fn, struct Arena* arena) {
     struct HashMapBucket* hash_map_buckets =
-        calloc(INITIAL_BUCKETS_SIZE, sizeof(struct HashMapBucket));
-    if (hash_map_buckets == nullptr) {
-        FATAL_ERROR("Failed to allocate hash map buckets");
-    }
+        ARENA_ALLOC_N(arena, struct HashMapBucket, INITIAL_BUCKETS_SIZE);
+
+    // n.b. MUST zero, as we often access new buckets and check if the vector is a nullptr, for lazy
+    // creation, but this is UB if we do not zero the bucket array
+    memset(hash_map_buckets, 0, sizeof(struct HashMapBucket) * INITIAL_BUCKETS_SIZE);
 
     const struct HashMap hash_map = {
         .buckets = hash_map_buckets,
@@ -134,6 +113,7 @@ struct HashMap hash_map_create(const size_t key_size, const size_t value_size, c
         .key_size = key_size,
         .hash_fn = hash_fn,
         .equal_fn = equal_fn,
+        .arena = arena,
     };
 
     return hash_map;
@@ -196,7 +176,7 @@ void* hash_map_get_value_ptr_or_add_default(struct HashMap* hash_map, const void
     }
 
     if (bucket->entries == nullptr) {
-        bucket->entries = vector_create(sizeof(struct HashMapEntry), hash_map_entry_free);
+        bucket->entries = vector_create(sizeof(struct HashMapEntry), hash_map->arena);
     }
 
     const struct HashMapEntry new_entry = hash_map_create_new_entry(hash_map, key, nullptr);
@@ -232,7 +212,7 @@ bool hash_map_try_add(struct HashMap* hash_map, const void* key, const void* val
     struct HashMapBucket* bucket = hash_map_get_bucket(hash_map, key);
 
     if (bucket->entries == nullptr) {
-        bucket->entries = vector_create(sizeof(struct HashMapEntry), hash_map_entry_free);
+        bucket->entries = vector_create(sizeof(struct HashMapEntry), hash_map->arena);
     }
 
     for (size_t i = 0; i < vector_size(bucket->entries); i++) {
@@ -270,10 +250,8 @@ void hash_map_ensure_capacity(struct HashMap* hash_map, const size_t capacity) {
         return;
     }
 
-    struct HashMapBucket* new_buckets = calloc(new_buckets_len, sizeof(struct HashMapBucket));
-    if (new_buckets == nullptr) {
-        FATAL_ERROR("Failed to reallocate hash map buckets");
-    }
+    struct HashMapBucket* new_buckets = ARENA_ALLOC_N(hash_map->arena, struct HashMapBucket, new_buckets_len);
+    memset(new_buckets, 0, sizeof(struct HashMapBucket) * new_buckets_len);
 
     hash_map->total_values_count = 0;
 
@@ -293,8 +271,7 @@ void hash_map_ensure_capacity(struct HashMap* hash_map, const size_t capacity) {
             struct HashMapBucket* new_bucket = &new_buckets[new_bucket_idx];
 
             if (new_bucket->entries == nullptr) {
-                new_bucket->entries =
-                    vector_create(sizeof(struct HashMapEntry), hash_map_entry_free);
+                new_bucket->entries = vector_create(sizeof(struct HashMapEntry), hash_map->arena);
             }
 
             // Move semantics!!!!
@@ -305,7 +282,6 @@ void hash_map_ensure_capacity(struct HashMap* hash_map, const size_t capacity) {
         }
     }
 
-    hash_map_buckets_free(hash_map);
     hash_map->buckets = new_buckets;
     hash_map->buckets_len = new_buckets_len;
 }
@@ -337,16 +313,6 @@ bool hash_map_try_remove(struct HashMap* hash_map, const void* key) {
     }
 
     return false;
-}
-
-/**
- * Frees a hash map. The provided map must not be used after calling this function.
- * @param hash_map The hash map to free.
- */
-void hash_map_free(struct HashMap* hash_map) {
-    hash_map_buckets_free(hash_map);
-    memset(hash_map, 0, sizeof(struct HashMap));
-    // free(hash_map); stack allocated
 }
 
 /**

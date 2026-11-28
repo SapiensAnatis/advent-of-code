@@ -5,6 +5,8 @@
 #ifndef AOC2025_STRING_VIEW_H
 #define AOC2025_STRING_VIEW_H
 
+#include "lib/arena.h"
+
 #include <stddef.h>
 #include <stdint.h>
 
@@ -13,7 +15,7 @@ struct StringView {
     size_t length;
 };
 
-char* string_view_to_string(const struct StringView* view);
+char* string_view_to_string(const struct StringView* view, struct Arena* arena);
 
 ptrdiff_t string_view_find_char(const struct StringView* haystack, char needle, ptrdiff_t start);
 

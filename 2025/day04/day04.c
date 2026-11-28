@@ -1,7 +1,7 @@
 #include "day04/day04.h"
 
+#include "lib/arena.h"
 #include "lib/debug.h"
-#include "lib/deleter.h"
 #include "lib/file.h"
 #include "lib/grid.h"
 #include "lib/vector.h"
@@ -29,8 +29,8 @@ static uint8_t get_adjacent_paper_count(const struct Grid* grid, const grid_coor
     return paper_squares_count;
 }
 
-int32_t day04_part1(FILE* file) {
-    struct Grid* grid = grid_create(read_all_text(file));
+int32_t day04_part1(FILE* file, struct Arena* arena) {
+    struct Grid* grid = grid_create(read_all_text(file, arena), arena);
 
     if (grid == nullptr) {
         assert(false && "failed to parse grid");
@@ -55,20 +55,18 @@ int32_t day04_part1(FILE* file) {
         }
     }
 
-    grid_free(grid);
-
     return accessible_squares_count;
 }
 
-int32_t day04_part2(FILE* file) {
-    struct Grid* grid = grid_create(read_all_text(file));
+int32_t day04_part2(FILE* file, struct Arena* arena) {
+    struct Grid* grid = grid_create(read_all_text(file, arena), arena);
 
     if (grid == nullptr) {
         assert(false && "failed to parse grid");
         abort();
     }
 
-    struct Vector* coords_to_edit = vector_create(sizeof(struct GridCoordinate), DEFAULT_DELETER);
+    struct Vector* coords_to_edit = vector_create(sizeof(struct GridCoordinate), arena);
 
     // Find initial squares that can be removed
     for (grid_coord x = 0; x < grid->size_x; x++) {
@@ -126,9 +124,6 @@ int32_t day04_part2(FILE* file) {
             }
         }
     } while (vector_size(coords_to_edit) > 0);
-
-    grid_free(grid);
-    vector_free(coords_to_edit);
 
     return removed_paper_count;
 }

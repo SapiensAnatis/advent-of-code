@@ -4,6 +4,7 @@
 
 #include "lib/hash_set.h"
 
+#include "lib/arena.h"
 #include "lib/hash_fns.h"
 #include "lib/hash_map.h"
 
@@ -21,11 +22,11 @@ static constexpr uint8_t HASH_MAP_VALUE = 2; // because why not
  * @return A hash set struct.
  */
 struct HashSet hash_set_create(const size_t value_size, const HashFn hash_fn,
-                               const EqualFn equal_fn) {
+                               const EqualFn equal_fn, struct Arena* arena) {
     const size_t hash_map_key_size = value_size;
 
-    return (struct HashSet){
-        .hash_map = hash_map_create(hash_map_key_size, sizeof(HASH_MAP_VALUE), hash_fn, equal_fn)};
+    return (struct HashSet){.hash_map = hash_map_create(hash_map_key_size, sizeof(HASH_MAP_VALUE),
+                                                        hash_fn, equal_fn, arena)};
 }
 
 /**
@@ -73,17 +74,6 @@ size_t hash_set_size(const struct HashSet* hash_set) { return hash_map_size(&has
  */
 bool hash_set_try_remove(struct HashSet* hash_set, const void* value) {
     return hash_map_try_remove(&hash_set->hash_map, value);
-}
-
-/**
- * Frees a hash set. The provided set must not be used after calling this function.
- * @param hash_set The hash set to free.
- */
-void hash_set_free(struct HashSet* hash_set) {
-    hash_map_free(&hash_set->hash_map);
-
-    // Do not free hash_set; it is stack allocated
-    memset(hash_set, 0, sizeof(*hash_set));
 }
 
 /**

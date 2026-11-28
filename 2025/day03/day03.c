@@ -1,5 +1,6 @@
 #include "day03/day03.h"
 
+#include "lib/arena.h"
 #include "lib/debug.h"
 #include "lib/file.h"
 #include "lib/string.h"
@@ -120,8 +121,8 @@ static int64_t find_max_jolts_part2(const struct StringView* line) {
     return jolt_acc;
 }
 
-static int64_t parse_input_get_answer(FILE* file, int64_t (*find_jolts_func)(const struct StringView*)) {
-    struct String* string = read_all_text(file);
+static int64_t parse_input_get_answer(FILE* file, struct Arena* arena, int64_t (*find_jolts_func)(const struct StringView*)) {
+    struct String* string = read_all_text(file, arena);
     string_trim_end(string, '\n');
 
     const char* string_buffer = string_data(string);
@@ -134,11 +135,9 @@ static int64_t parse_input_get_answer(FILE* file, int64_t (*find_jolts_func)(con
         answer += find_jolts_func(&iter.current_segment);
     } while (string_split_move_next(&iter));
 
-    string_free(string);
-
     return answer;
 }
 
-int64_t day03_part1(FILE* file) { return parse_input_get_answer(file, find_max_jolts_part1); }
+int64_t day03_part1(FILE* file, struct Arena* arena) { return parse_input_get_answer(file, arena, find_max_jolts_part1); }
 
-int64_t day03_part2(FILE* file) { return parse_input_get_answer(file, find_max_jolts_part2); }
+int64_t day03_part2(FILE* file, struct Arena* arena) { return parse_input_get_answer(file, arena, find_max_jolts_part2); }

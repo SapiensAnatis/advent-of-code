@@ -1,7 +1,7 @@
 #include "day05/day05.h"
 
+#include "lib/arena.h"
 #include "lib/debug.h"
-#include "lib/deleter.h"
 #include "lib/file.h"
 #include "lib/range.h"
 #include "lib/string_split.h"
@@ -14,10 +14,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-static struct Vector* parse_ranges(FILE* file) {
+static struct Vector* parse_ranges(FILE* file, struct Arena* arena) {
     char line_buf[256];
 
-    struct Vector* range_vector = vector_create(sizeof(struct Range), DEFAULT_DELETER);
+    struct Vector* range_vector = vector_create(sizeof(struct Range), arena);
 
     while (read_line(file, line_buf, sizeof(line_buf))) {
         if (line_buf[0] == '\0') {
@@ -52,9 +52,9 @@ static struct Vector* parse_ranges(FILE* file) {
     return range_vector;
 }
 
-int32_t day05_part1(FILE* file) {
+int32_t day05_part1(FILE* file, struct Arena* arena) {
 
-    struct Vector* range_vector = parse_ranges(file);
+    struct Vector* range_vector = parse_ranges(file, arena);
 
     int32_t fresh_ids = 0;
     char line_buf[256];
@@ -77,16 +77,14 @@ int32_t day05_part1(FILE* file) {
         }
     }
 
-    vector_free(range_vector);
-
     return fresh_ids;
 }
 
-int64_t day05_part2(FILE* file) {
-    struct Vector* range_vector = parse_ranges(file);
+int64_t day05_part2(FILE* file, struct Arena* arena) {
+    struct Vector* range_vector = parse_ranges(file, arena);
 
     while (true) {
-        struct Vector* merged_range_vector = vector_create(sizeof(struct Range), DEFAULT_DELETER);
+        struct Vector* merged_range_vector = vector_create(sizeof(struct Range), arena);
         bool any_merged = false;
 
         for (size_t i = 0; i < vector_size(range_vector); i++) {
@@ -111,7 +109,6 @@ int64_t day05_part2(FILE* file) {
             }
         }
 
-        vector_free(range_vector);
         range_vector = merged_range_vector;
 
         // Can't check range_vector->size != merged_range_vector->size as we remove from
@@ -134,8 +131,6 @@ int64_t day05_part2(FILE* file) {
 
         result += size;
     }
-
-    vector_free(range_vector);
 
     return result;
 }

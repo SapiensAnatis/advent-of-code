@@ -7,56 +7,51 @@ extern "C" {
 }
 
 #include "gtest/gtest.h"
+#include "test_utils.hpp"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
-#include <cstdlib>
-#include <memory>
 
 namespace {
 
-std::unique_ptr<char, decltype(&free)> segment_to_string(const struct StringSplitIterator* iter) {
-    return {string_view_to_string(&iter->current_segment), free};
-}
+class StringSplitIteratorTest : public ArenaTest<> {};
+class HashMapTest : public ArenaTest<> {};
+class HashSetTest : public ArenaTest<> {};
 
 } // namespace
 
-TEST(StringSplitIterator, SplitsStrings) {
+TEST_F(StringSplitIteratorTest, SplitsStrings) {
     struct StringSplitIterator iter =
         string_split_create("Hello world !", " ", STRING_SPLIT_DEFAULT);
 
-    auto current = segment_to_string(&iter);
-    EXPECT_STREQ("Hello", current.get());
+    EXPECT_STREQ("Hello", string_view_to_string(&iter.current_segment, arena.get()));
 
     EXPECT_TRUE(string_split_move_next(&iter));
-    current = segment_to_string(&iter);
-    EXPECT_STREQ("world", current.get());
+    EXPECT_STREQ("world", string_view_to_string(&iter.current_segment, arena.get()));
 
     EXPECT_TRUE(string_split_move_next(&iter));
-    current = segment_to_string(&iter);
-    EXPECT_STREQ("!", current.get());
+    EXPECT_STREQ("!", string_view_to_string(&iter.current_segment, arena.get()));
 }
 
-TEST(StringSplitIterator, RemovesEmptyEntries) {
+TEST_F(StringSplitIteratorTest, RemovesEmptyEntries) {
     struct StringSplitIterator iter =
         string_split_create("Hello     world      ! ", " ", STRING_SPLIT_REMOVE_EMPTY_ENTRIES);
-    auto current = segment_to_string(&iter);
-    EXPECT_STREQ("Hello", current.get());
+
+    EXPECT_STREQ("Hello", string_view_to_string(&iter.current_segment, arena.get()));
 
     EXPECT_TRUE(string_split_move_next(&iter));
-    current = segment_to_string(&iter);
-    EXPECT_STREQ("world", current.get());
+    EXPECT_STREQ("world", string_view_to_string(&iter.current_segment, arena.get()));
 
     EXPECT_TRUE(string_split_move_next(&iter));
-    current = segment_to_string(&iter);
-    EXPECT_STREQ("!", current.get());
+    EXPECT_STREQ("!", string_view_to_string(&iter.current_segment, arena.get()));
 
     EXPECT_FALSE(string_split_move_next(&iter));
 }
 
-TEST(HashMap, GetAndRetrieveValues) {
+TEST_F(HashMapTest, GetAndRetrieveValues) {
     struct HashMap hash_map =
-        hash_map_create(sizeof(int32_t), sizeof(int32_t), hash_int32, equal_int32);
+        hash_map_create(sizeof(int32_t), sizeof(int32_t), hash_int32, equal_int32, arena.get());
 
     for (int32_t i = 0; i < 100; i++) {
         const int32_t key = i;
@@ -78,13 +73,11 @@ TEST(HashMap, GetAndRetrieveValues) {
 
         ASSERT_EQ(expected_value, value);
     }
-
-    hash_map_free(&hash_map);
 }
 
-TEST(HashMap, EnsureCapacity) {
+TEST_F(HashMapTest, EnsureCapacity) {
     struct HashMap hash_map =
-        hash_map_create(sizeof(int32_t), sizeof(int32_t), hash_int32, equal_int32);
+        hash_map_create(sizeof(int32_t), sizeof(int32_t), hash_int32, equal_int32, arena.get());
 
     hash_map_ensure_capacity(&hash_map, 100);
 
@@ -99,13 +92,11 @@ TEST(HashMap, EnsureCapacity) {
     }
 
     ASSERT_EQ(initial_bucket_len, hash_map.buckets_len);
-
-    hash_map_free(&hash_map);
 }
 
-TEST(HashMap, IteratorIterates) {
+TEST_F(HashMapTest, IteratorIterates) {
     struct HashMap hash_map =
-        hash_map_create(sizeof(int32_t), sizeof(int32_t), hash_int32, equal_int32);
+        hash_map_create(sizeof(int32_t), sizeof(int32_t), hash_int32, equal_int32, arena.get());
 
     for (int32_t i = 1; i < 101; i++) {
         const int32_t key = i;
@@ -131,13 +122,11 @@ TEST(HashMap, IteratorIterates) {
     ASSERT_EQ(5050, key_sum);
     ASSERT_EQ(10100, value_sum);
     ASSERT_EQ(100, iteration_count);
-
-    hash_map_free(&hash_map);
 }
 
-TEST(HashMap, ContainsKey) {
+TEST_F(HashMapTest, ContainsKey) {
     struct HashMap hash_map =
-        hash_map_create(sizeof(int32_t), sizeof(int32_t), hash_int32, equal_int32);
+        hash_map_create(sizeof(int32_t), sizeof(int32_t), hash_int32, equal_int32, arena.get());
 
     for (int32_t i = 0; i < 5; i++) {
         const int32_t key = i;
@@ -152,12 +141,11 @@ TEST(HashMap, ContainsKey) {
     ASSERT_TRUE(hash_map_contains_key(&hash_map, &keys.at(3)));
     ASSERT_TRUE(hash_map_contains_key(&hash_map, &keys.at(4)));
     ASSERT_FALSE(hash_map_contains_key(&hash_map, &keys.at(5)));
-
-    hash_map_free(&hash_map);
 }
 
-TEST(HashSet, AddValues) {
-    struct HashSet hash_set = hash_set_create(sizeof(int32_t), hash_int32, equal_int32);
+TEST_F(HashSetTest, AddValues) {
+    struct HashSet hash_set =
+        hash_set_create(sizeof(int32_t), hash_int32, equal_int32, arena.get());
 
     for (int32_t i = 0; i < 100; i++) {
         ASSERT_TRUE(hash_set_try_add(&hash_set, &i));
@@ -168,6 +156,4 @@ TEST(HashSet, AddValues) {
     }
 
     ASSERT_EQ(100, hash_set_size(&hash_set));
-
-    hash_set_free(&hash_set);
 }

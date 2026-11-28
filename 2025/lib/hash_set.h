@@ -7,6 +7,7 @@
 
 #include "lib/hash_fns.h"
 #include "lib/hash_map.h"
+#include "lib/arena.h"
 
 /*
  * A hash set is essentially just wrapper over a hash map, where we re-use the hashing properties
@@ -23,7 +24,7 @@ struct HashSetIterator {
     void* current_value;
 };
 
-struct HashSet hash_set_create(size_t value_size, HashFn hash_fn, EqualFn equal_fn);
+struct HashSet hash_set_create(size_t value_size, HashFn hash_fn, EqualFn equal_fn, struct Arena* arena);
 
 bool hash_set_contains(const struct HashSet* hash_set, const void* value);
 
@@ -34,8 +35,6 @@ void hash_set_ensure_capacity(struct HashSet* hash_set, size_t capacity);
 size_t hash_set_size(const struct HashSet* hash_set);
 
 bool hash_set_try_remove(struct HashSet* hash_set, const void* value);
-
-void hash_set_free(struct HashSet* hash_set);
 
 struct HashSetIterator hash_set_iterator_create(const struct HashSet* hash_set);
 

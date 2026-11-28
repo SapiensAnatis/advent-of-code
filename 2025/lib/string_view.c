@@ -1,6 +1,7 @@
 #include "lib/string_view.h"
 
-#include "debug.h"
+#include "lib/debug.h"
+#include "lib/arena.h"
 
 #include <assert.h>
 #include <limits.h>
@@ -9,14 +10,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-char* string_view_to_string(const struct StringView* view) {
+char* string_view_to_string(const struct StringView* view, struct Arena* arena) {
     // String views are not guaranteed to be null terminated, so conversion to a C string requires
     // making a copy
-    char* buffer = malloc(view->length + 1);
-    if (buffer == nullptr) {
-        assert(false && "failed to allocate string");
-        abort();
-    }
+    char* buffer = ARENA_ALLOC_N(arena, char, view->length + 1);
     memcpy(buffer, view->data, view->length);
     buffer[view->length] = '\0';
 

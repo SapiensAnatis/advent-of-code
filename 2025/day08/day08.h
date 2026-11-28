@@ -1,9 +1,11 @@
 #ifndef AOC2025_DAY08_H
 #define AOC2025_DAY08_H
 
+#include "lib/arena.h"
+
 #include <stdint.h>
 #include <stdio.h>
 
-uint32_t day08_part1(FILE* file, bool example);
+uint32_t day08_part1(FILE* file, bool example, struct Arena* arena);
 
 #endif // AOC2025_DAY08_H

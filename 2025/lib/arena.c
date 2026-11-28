@@ -1,6 +1,7 @@
 #include "lib/arena.h"
 
 #include "lib/fatal_error.h"
+#include "lib/debug.h"
 
 #include <assert.h>
 #include <stdlib.h>
@@ -81,6 +82,9 @@ void* arena_alloc_aligned(struct Arena* arena, size_t size, size_t align) {
         FATAL_ERROR("arena failed to allocate: capacity reached");
     }
 
+    DEBUG_PRINT("Handing out memory of size %zu and alignment %zu at offset %zu", size, align, alloc_start);
+    DEBUG_PRINT("Current arena offset: %zu / %zu", new_arena_offset, arena->capacity);
+
     arena->offset = new_arena_offset;
     return (char*)arena->buffer + alloc_start;
 }
@@ -99,7 +103,7 @@ void arena_reset(struct Arena* arena) {
  * @brief Destroys an arena, invalidating all pointers belonging to it, as well as the arena itself.
  * @param arena The arena to destroy.
  */
-void arena_destroy(struct Arena* arena) {
+void arena_free(struct Arena* arena) {
     assert(arena != nullptr);
 
     arena->capacity = 0;

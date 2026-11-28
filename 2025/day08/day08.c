@@ -1,7 +1,7 @@
 #include "day08/day08.h"
 
+#include "lib/arena.h"
 #include "lib/debug.h"
-#include "lib/deleter.h"
 #include "lib/fatal_error.h"
 #include "lib/file.h"
 #include "lib/string_split.h"
@@ -62,10 +62,10 @@ static int compare_uint32_t_desc(const void* a, const void* b) {
     return 0;
 }
 
-uint32_t day08_part1(FILE* file, bool example) {
+uint32_t day08_part1(FILE* file, bool example, struct Arena* arena) {
     char buffer[256];
 
-    struct Vector* box_positions = vector_create(sizeof(struct JunctionBox), DEFAULT_DELETER);
+    struct Vector* box_positions = vector_create(sizeof(struct JunctionBox), arena);
 
     while (read_line(file, buffer, sizeof(buffer))) {
         struct StringSplitIterator iter = string_split_create(buffer, ",", STRING_SPLIT_DEFAULT);
@@ -91,7 +91,7 @@ uint32_t day08_part1(FILE* file, bool example) {
 
     const size_t max_pair_count = example ? 10 : 1000;
 
-    struct Vector* box_pairs = vector_create(sizeof(struct JunctionBoxPair), DEFAULT_DELETER);
+    struct Vector* box_pairs = vector_create(sizeof(struct JunctionBoxPair), arena);
 
     for (size_t i = 0; i < vector_size(box_positions); i++) {
         struct JunctionBox* box_1 = vector_at(box_positions, i);
@@ -205,9 +205,6 @@ uint32_t day08_part1(FILE* file, bool example) {
                 circuit_sizes[2]);
 
     const uint32_t result = circuit_sizes[0] * circuit_sizes[1] * circuit_sizes[2];
-
-    vector_free(box_positions);
-    vector_free(box_pairs);
 
     return result;
 }

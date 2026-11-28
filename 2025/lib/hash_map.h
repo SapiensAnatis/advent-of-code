@@ -5,6 +5,7 @@
 #ifndef AOC2025_LIB_HASH_MAP_H
 #define AOC2025_LIB_HASH_MAP_H
 
+#include "lib/arena.h"
 #include "lib/hash_fns.h"
 #include "lib/vector.h"
 
@@ -25,6 +26,7 @@ struct HashMap {
     const size_t value_size;
     const HashFn hash_fn;
     const EqualFn equal_fn;
+    struct Arena* arena;
 };
 
 struct HashMapIterator {
@@ -35,8 +37,8 @@ struct HashMapIterator {
     void* current_value;
 };
 
-struct HashMap hash_map_create(size_t key_size, size_t value_size, HashFn hash_fn,
-                               EqualFn equal_fn);
+struct HashMap hash_map_create(size_t key_size, size_t value_size, HashFn hash_fn, EqualFn equal_fn,
+                               struct Arena* arena);
 
 bool hash_map_try_get(const struct HashMap* hash_map, const void* key, void* out_value);
 
@@ -53,8 +55,6 @@ void hash_map_ensure_capacity(struct HashMap* hash_map, size_t capacity);
 size_t hash_map_size(const struct HashMap* hash_map);
 
 bool hash_map_try_remove(struct HashMap* hash_map, const void* key);
-
-void hash_map_free(struct HashMap* hash_map);
 
 struct HashMapIterator hash_map_iterator_create(const struct HashMap* hash_map);
 

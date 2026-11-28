@@ -1,14 +1,14 @@
 #ifndef AOC2025_LIB_VECTOR_H
 #define AOC2025_LIB_VECTOR_H
 
-#include "lib/deleter.h"
+#include "lib/arena.h"
 
 #include <stddef.h>
 #include <stdlib.h>
 
 struct Vector;
 
-struct Vector* vector_create(size_t element_size, Deleter deleter);
+struct Vector* vector_create(size_t element_size, struct Arena* arena);
 
 void* vector_at(const struct Vector* vector, size_t index);
 
@@ -30,6 +30,5 @@ void vector_remove_at(struct Vector* vector, size_t index);
 
 void vector_sort(struct Vector* vector, int (*comparer)(const void*, const void*));
 
-void vector_free(struct Vector* vector);
 
 #endif // AOC2025_LIB_VECTOR_H

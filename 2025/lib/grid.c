@@ -1,5 +1,6 @@
 #include "lib/grid.h"
 
+#include "lib/arena.h"
 #include "lib/debug.h"
 #include "lib/string.h"
 #include "lib/string_view.h"
@@ -26,8 +27,8 @@ static grid_coord grid_calc_index(const struct Grid* grid, const grid_coord x, c
  * @param data The input data.
  * @return A grid, or nullptr if the grid could not be parsed.
  */
-struct Grid* grid_create(struct String* data) {
-    struct Grid* grid = malloc(sizeof(struct Grid));
+struct Grid* grid_create(struct String* data, struct Arena* arena) {
+    struct Grid* grid = ARENA_ALLOC(arena, struct Grid);
 
     grid->data = data;
     const struct StringView data_view = string_to_string_view(data);
@@ -62,7 +63,9 @@ struct Grid* grid_create(struct String* data) {
     return grid;
 }
 
-struct Grid* grid_copy(const struct Grid* source) { return grid_create(string_copy(source->data)); }
+struct Grid* grid_copy(const struct Grid* source) {
+    return grid_create(string_copy(source->data), source->arena);
+}
 
 /**
  * Gets a square in a grid.
@@ -131,9 +134,4 @@ struct GridAdjacentCoordinates grid_get_adjacent_coords(const struct Grid* grid,
     }
 
     return result;
-}
-
-void grid_free(struct Grid* grid) {
-    string_free(grid->data);
-    free(grid);
 }

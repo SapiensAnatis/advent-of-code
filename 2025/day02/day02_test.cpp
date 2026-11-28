@@ -3,40 +3,45 @@ extern "C" {
 #include "lib/file.h"
 }
 
+#include "gtest/gtest.h"
+#include "test_utils.hpp"
+
 #include <cinttypes>
 #include <cstdint>
 #include <cstdio>
 
-#include "gtest/gtest.h"
+namespace {
+class Day02Test : public ArenaTest<> {};
+} // namespace
 
-TEST(day02part1, example) {
-    FILE* example = get_example_input(2);
+TEST_F(Day02Test, Part1Example) {
+    FILE* const example = get_example_input(2);
 
-    const int64_t result = day02_part1(example);
+    const int64_t result = day02_part1(example, arena.get());
     printf("answer = %" PRId64 "\n", result);
 
     ASSERT_EQ(1227775554L, result);
 }
 
-TEST(day02part1, real) {
-    FILE* real = get_real_input(2);
+TEST_F(Day02Test, Part1Real) {
+    FILE* const real = get_real_input(2);
 
-    const int64_t result = day02_part1(real);
+    const int64_t result = day02_part1(real, arena.get());
     printf("answer = %" PRId64 "\n", result);
 }
 
-TEST(day02part2, example) {
-    FILE* example = get_example_input(2);
+TEST_F(Day02Test, Part2Example) {
+    FILE* const example = get_example_input(2);
 
-    const int64_t result = day02_part2(example);
+    const int64_t result = day02_part2(example, arena.get());
     printf("answer = %" PRId64 "\n", result);
 
     ASSERT_EQ(4174379265, result);
 }
 
-TEST(day02part2, real) {
-    FILE* real = get_real_input(2);
+TEST_F(Day02Test, Part2Real) {
+    FILE* const real = get_real_input(2);
 
-    const int64_t result = day02_part2(real);
+    const int64_t result = day02_part2(real, arena.get());
     printf("answer = %" PRId64 "\n", result);
 }

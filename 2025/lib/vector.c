@@ -1,10 +1,11 @@
 #include "lib/vector.h"
 
+#include "lib/arena.h"
 #include "lib/debug.h"
-#include "lib/deleter.h"
 #include "lib/fatal_error.h"
 
 #include <assert.h>
+#include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -13,7 +14,7 @@ struct Vector {
     size_t size;
     size_t capacity;
     size_t element_size;
-    void (*deleter)(void*);
+    struct Arena* arena;
 };
 
 static constexpr size_t VECTOR_INITIAL_CAPACITY = 4;
@@ -21,34 +22,23 @@ static constexpr size_t VECTOR_INITIAL_CAPACITY = 4;
 /**
  * Creates a new vector.
  * @param element_size The size of each individual element.
- * @param deleter Custom deleter to call when removing elements or destroying the vector. Can be
- * nullptr if the vector element type does not need special cleanup (i.e. does not own pointers).
- * See DEFAULT_DELETER which is equal to nullptr.
+ * @param arena The arena to use for allocation.
  * @return A pointer to the created vector.
- * @note The provided deleter will be passed a void* p which points to the element that is to be
- * deleted. It should _not_ free p itself, but rather only the associated resources that p owns. The
- * vector itself will free p after invoking the custom deleter.
  */
-struct Vector* vector_create(const size_t element_size, const Deleter deleter) {
+struct Vector* vector_create(const size_t element_size, struct Arena* arena) {
     // DEBUG_PRINT("Creating new vector with element_size %ld", element_size);
 
-    struct Vector* result = malloc(sizeof(struct Vector));
-    if (result == nullptr) {
-        assert(false && "failed to allocate struct Vector");
-        abort();
-    }
+    struct Vector* result = ARENA_ALLOC(arena, struct Vector);
 
-    void* data = malloc(element_size * VECTOR_INITIAL_CAPACITY);
-    if (data == nullptr) {
-        assert(false && "failed to allocate vector data");
-        abort();
-    }
+    // Can't use arena alloc macros as requested alignment is unknown here
+    void* data =
+        arena_alloc_aligned(arena, element_size * VECTOR_INITIAL_CAPACITY, alignof(max_align_t));
 
     result->data = data;
     result->size = 0;
     result->capacity = VECTOR_INITIAL_CAPACITY;
     result->element_size = element_size;
-    result->deleter = deleter;
+    result->arena = arena;
 
     return result;
 }
@@ -83,11 +73,10 @@ void vector_append_range(struct Vector* vector, const void* elements, const size
         DEBUG_PRINT("Expanding vector at %p: from %zu to %zu", (void*)vector, vector->capacity,
                     new_capacity);
 
-        void* new_data = realloc(vector->data, new_capacity * vector->element_size);
-        if (new_data == nullptr) {
-            assert(false && "failed to allocate expanded vector data");
-            abort();
-        }
+        void* new_data = arena_alloc_aligned(vector->arena, new_capacity * vector->element_size,
+                                             alignof(max_align_t));
+
+        memcpy(new_data, vector->data, vector->size * vector->element_size);
 
         vector->capacity = new_capacity;
         vector->data = new_data;
@@ -138,10 +127,6 @@ void vector_remove_at(struct Vector* vector, const size_t index) {
 
     const size_t num_elements_to_move = vector->size - index - 1;
 
-    if (vector->deleter) {
-        (*vector->deleter)(vector_at(vector, index));
-    }
-
     if (num_elements_to_move > 0) {
         memmove(vector_at(vector, index), vector_at(vector, index + 1),
                 num_elements_to_move * vector->element_size);
@@ -152,21 +137,4 @@ void vector_remove_at(struct Vector* vector, const size_t index) {
 
 void vector_sort(struct Vector* vector, int (*comparer)(const void*, const void*)) {
     qsort(vector->data, vector->size, vector->element_size, comparer);
-}
-
-void vector_free(struct Vector* vector) {
-    // DEBUG_PRINT("Destroying vector at %p", (void*)vector);
-
-    if (vector == nullptr) {
-        return;
-    }
-
-    if (vector->deleter) {
-        for (size_t i = 0; i < vector->size; i++) {
-            (*vector->deleter)(vector_at(vector, i));
-        }
-    }
-
-    free(vector->data);
-    free(vector);
 }

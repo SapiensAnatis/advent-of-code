@@ -1,4 +1,5 @@
 #include "day02/day02.h"
+#include "lib/arena.h"
 #include "lib/debug.h"
 #include "lib/file.h"
 #include "lib/string.h"
@@ -75,8 +76,8 @@ static bool is_invalid_id_part2(int64_t id) {
     return false;
 }
 
-static int64_t parse_and_scan(FILE* file, bool (*id_checker)(int64_t)) {
-    struct String* file_contents = read_all_text(file);
+static int64_t parse_and_scan(FILE* file, struct Arena* arena, bool (*id_checker)(int64_t)) {
+    struct String* file_contents = read_all_text(file, arena);
     string_trim_end(file_contents, '\n');
 
     char* file_contents_ptr = string_data(file_contents);
@@ -87,7 +88,7 @@ static int64_t parse_and_scan(FILE* file, bool (*id_checker)(int64_t)) {
     int64_t invalid_id_sum = 0;
 
     do {
-        char* current = string_view_to_string(&iter.current_segment);
+        const char* current = string_view_to_string(&iter.current_segment, arena);
         DEBUG_PRINT("Checking segment: '%s'", current);
 
         int64_t range_start = 0;
@@ -123,14 +124,11 @@ static int64_t parse_and_scan(FILE* file, bool (*id_checker)(int64_t)) {
             }
         }
 
-        free(current);
     } while (string_split_move_next(&iter));
-
-    string_free(file_contents);
 
     return invalid_id_sum;
 }
 
-int64_t day02_part1(FILE* file) { return parse_and_scan(file, is_invalid_id_part1); }
+int64_t day02_part1(FILE* file, struct Arena* arena) { return parse_and_scan(file, arena, is_invalid_id_part1); }
 
-int64_t day02_part2(FILE* file) { return parse_and_scan(file, is_invalid_id_part2); }
+int64_t day02_part2(FILE* file, struct Arena* arena) { return parse_and_scan(file, arena, is_invalid_id_part2); }

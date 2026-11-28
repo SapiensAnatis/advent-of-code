@@ -1,8 +1,7 @@
 #include "lib/string.h"
 
+#include "lib/arena.h"
 #include "lib/debug.h"
-#include "lib/deleter.h"
-#include "lib/fatal_error.h"
 #include "lib/string_view.h"
 #include "lib/vector.h"
 
@@ -17,13 +16,10 @@ static constexpr char NULL_TERMINATOR = '\0';
     return *last_char == '\0';
 }
 
-struct String* string_create(const char* value) {
-    struct String* result = malloc(sizeof(struct String));
-    if (result == nullptr) {
-        FATAL_ERROR("failed to allocate string");
-    }
+struct String* string_create(const char* value, struct Arena* arena) {
+    struct String* result = ARENA_ALLOC(arena, struct String);
 
-    result->char_buffer = vector_create(sizeof(char), DEFAULT_DELETER);
+    result->char_buffer = vector_create(sizeof(char), arena);
 
     vector_append_range(result->char_buffer, value, strlen(value));
     vector_append(result->char_buffer, &NULL_TERMINATOR);
@@ -34,7 +30,7 @@ struct String* string_create(const char* value) {
 struct String* string_copy(const struct String* value) {
     // Bypass const; we aren't going to mutate and will just immediately copy
     const char* data = string_data((struct String*)value);
-    return string_create(data);
+    return string_create(data, value->arena);
 }
 
 void string_append(struct String* string, const char* value) {
@@ -69,8 +65,3 @@ struct StringView string_to_string_view(struct String* string) {
 char* string_data(struct String* string) { return vector_data(string->char_buffer); }
 
 size_t string_length(const struct String* string) { return vector_size(string->char_buffer); }
-
-void string_free(struct String* string) {
-    vector_free(string->char_buffer);
-    free(string);
-}

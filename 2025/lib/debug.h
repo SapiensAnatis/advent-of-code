@@ -1,6 +1,9 @@
 #ifndef AOC2025_LIB_DEBUG_H
 #define AOC2025_LIB_DEBUG_H
 
+// IWYU pragma: always_keep — this header re-exports inttypes.h for use in DEBUG_PRINT format strings
+#include <inttypes.h> // IWYU pragma: export
+
 // Define this in CMakePresets.json
 // #define DEBUG_PRINT_ENABLED 1
 

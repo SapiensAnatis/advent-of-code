@@ -4,6 +4,10 @@
 
 #include <stdint.h>
 
+#ifdef DEBUG_PRINT_ENABLED
+#include <inttypes.h>
+#endif // DEBUG_PRINT_ENABLED
+
 /**
  * Test if a value is in a range.
  * @param range The range to test against.

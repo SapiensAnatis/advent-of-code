@@ -1,6 +1,7 @@
 #include "lib/file.h"
 
-#include "fatal_error.h"
+#include "lib/arena.h"
+#include "lib/fatal_error.h"
 #include "lib/string.h"
 
 #include <assert.h>
@@ -36,10 +37,10 @@ FILE* get_real_input(int day) {
     return file;
 }
 
-struct String* read_all_text(FILE* file) {
+struct String* read_all_text(FILE* file, struct Arena* arena) {
     char internal_buffer[1024];
 
-    struct String* result = string_create("");
+    struct String* result = string_create("", arena);
     size_t bytes_read = 0;
 
     while ((bytes_read = fread(internal_buffer, sizeof(char), sizeof(internal_buffer) - 1, file)),
