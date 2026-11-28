@@ -306,6 +306,7 @@ bool hash_map_try_remove(struct HashMap* hash_map, const void* key) {
             const struct HashMapEntry* entry = HashMapEntry_vector_at(bucket->entries, i);
             if (hash_map->equal_fn(key, entry->key)) {
                 HashMapEntry_vector_remove_at(bucket->entries, i);
+                hash_map->total_values_count -= 1;
                 return true;
             }
         }

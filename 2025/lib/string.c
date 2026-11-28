@@ -66,4 +66,8 @@ struct StringView string_to_string_view(struct String* string) {
 
 char* string_data(struct String* string) { return Char_vector_data(string->char_buffer); }
 
-size_t string_length(const struct String* string) { return Char_vector_size(string->char_buffer); }
+size_t string_length(const struct String* string) {
+    // Exclude the null terminator, matching strlen
+    assert(string_is_null_terminated(string));
+    return Char_vector_size(string->char_buffer) - 1;
+}

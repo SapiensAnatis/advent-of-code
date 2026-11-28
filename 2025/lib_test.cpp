@@ -2,12 +2,13 @@ extern "C" {
 #include "lib/hash_fns.h"
 #include "lib/hash_map.h"
 #include "lib/hash_set.h"
+#include "lib/string.h"
 #include "lib/string_split.h"
 #include "lib/string_view.h"
 }
 
-#include "gtest/gtest.h"
 #include "test_utils.hpp"
+#include "gtest/gtest.h"
 
 #include <array>
 #include <cstddef>
@@ -18,6 +19,7 @@ namespace {
 class StringSplitIteratorTest : public ArenaTest<> {};
 class HashMapTest : public ArenaTest<> {};
 class HashSetTest : public ArenaTest<> {};
+class StringTest : public ArenaTest<> {};
 
 } // namespace
 
@@ -141,6 +143,37 @@ TEST_F(HashMapTest, ContainsKey) {
     ASSERT_TRUE(hash_map_contains_key(&hash_map, &keys.at(3)));
     ASSERT_TRUE(hash_map_contains_key(&hash_map, &keys.at(4)));
     ASSERT_FALSE(hash_map_contains_key(&hash_map, &keys.at(5)));
+}
+
+TEST_F(HashMapTest, RemoveUpdatesSize) {
+    struct HashMap hash_map =
+        hash_map_create(sizeof(int32_t), sizeof(int32_t), hash_int32, equal_int32, arena.get());
+
+    for (int32_t i = 0; i < 5; i++) {
+        const int32_t key = i;
+        hash_map_try_add(&hash_map, &key, &key);
+    }
+
+    static constexpr int32_t KEY_TO_REMOVE = 2;
+    static constexpr int32_t MISSING_KEY = 10;
+
+    ASSERT_TRUE(hash_map_try_remove(&hash_map, &KEY_TO_REMOVE));
+    ASSERT_EQ(4, hash_map_size(&hash_map));
+    ASSERT_FALSE(hash_map_contains_key(&hash_map, &KEY_TO_REMOVE));
+
+    ASSERT_FALSE(hash_map_try_remove(&hash_map, &MISSING_KEY));
+    ASSERT_EQ(4, hash_map_size(&hash_map));
+}
+
+TEST_F(StringTest, LengthExcludesNullTerminator) {
+    struct String* string = string_create("Hello", arena.get());
+    ASSERT_EQ(5, string_length(string));
+
+    string_append(string, " world");
+    ASSERT_EQ(11, string_length(string));
+
+    const struct StringView view = string_to_string_view(string);
+    ASSERT_EQ(11, view.length);
 }
 
 TEST_F(HashSetTest, AddValues) {

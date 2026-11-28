@@ -33,8 +33,9 @@ ptrdiff_t string_view_find_char(const struct StringView* haystack, const char ne
         assert(false && "string view too long");
     }
 
-    if (start >= (ptrdiff_t)haystack->length) {
-        assert(false && "start >= haystack.length");
+    // start == length is a valid (empty) search, e.g. continuing after a trailing delimiter
+    if (start > (ptrdiff_t)haystack->length) {
+        assert(false && "start > haystack.length");
         return -1;
     }
 
