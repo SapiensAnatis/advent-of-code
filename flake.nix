@@ -16,6 +16,7 @@
       in
       {
         devShells.default = pkgs.mkShell {
+          hardeningDisable = [ "fortify" ];
           buildInputs = with pkgs; [
             ninja
             cmake

@@ -8,8 +8,6 @@
 #include "lib/hash_fns.h"
 #include "lib/vector.h"
 
-#include <stdint.h>
-
 struct HashMapEntry {
     void* key;
     void* value;

@@ -11,7 +11,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-bool is_invalid_id_part1(int64_t id) {
+static bool is_invalid_id_part1(int64_t id) {
     int digit_count = (int)ceil(log10((double)id));
     if (digit_count % 2 != 0) {
         // Numbers with an odd digit count cannot be invalid
@@ -32,7 +32,7 @@ bool is_invalid_id_part1(int64_t id) {
     return div_result.quot == div_result.rem;
 }
 
-bool is_invalid_id_part2(int64_t id) {
+static bool is_invalid_id_part2(int64_t id) {
     int digit_count = (int)ceil(log10((double)id));
 
     if (digit_count <= 1) {
@@ -75,7 +75,7 @@ bool is_invalid_id_part2(int64_t id) {
     return false;
 }
 
-int64_t parse_and_scan(FILE* file, bool (*id_checker)(int64_t)) {
+static int64_t parse_and_scan(FILE* file, bool (*id_checker)(int64_t)) {
     struct String* file_contents = read_all_text(file);
     string_trim_end(file_contents, '\n');
 

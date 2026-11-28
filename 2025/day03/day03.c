@@ -11,7 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 
-int64_t find_max_jolts_part1(const struct StringView* line) {
+static int64_t find_max_jolts_part1(const struct StringView* line) {
     DEBUG_PRINT("Analysing line: '%.*s'", (int)line->length, line->data);
 
     int max_digit = 0;
@@ -51,7 +51,7 @@ int64_t find_max_jolts_part1(const struct StringView* line) {
     return answer;
 }
 
-int64_t find_max_jolts_part2(const struct StringView* line) {
+static int64_t find_max_jolts_part2(const struct StringView* line) {
     DEBUG_PRINT("Analysing line: '%.*s'", (int)line->length, line->data);
 
     constexpr size_t JOLT_LENGTH = 12;
@@ -120,7 +120,7 @@ int64_t find_max_jolts_part2(const struct StringView* line) {
     return jolt_acc;
 }
 
-int64_t parse_input_get_answer(FILE* file, int64_t (*find_jolts_func)(const struct StringView*)) {
+static int64_t parse_input_get_answer(FILE* file, int64_t (*find_jolts_func)(const struct StringView*)) {
     struct String* string = read_all_text(file);
     string_trim_end(string, '\n');
 

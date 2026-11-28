@@ -12,7 +12,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
-grid_coord get_initial_beam_pos(const struct Grid* grid) {
+static grid_coord get_initial_beam_pos(const struct Grid* grid) {
     for (grid_coord x = 0; x < grid->size_x; x++) {
         if (grid_get_square(grid, x, 0) == 'S') {
             return x;
