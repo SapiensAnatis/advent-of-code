@@ -35,6 +35,8 @@ if [ ! -f "$c_file_name" ]; then
   tee "$c_file_name" <<EOF > /dev/null
 #include "${day_name}/${day_name}.h"
 
+#include "lib/arena.h"
+
 #include <stdint.h>
 #include <stdio.h>
 
@@ -48,6 +50,8 @@ if [ ! -f "$h_file_name" ]; then
 #ifndef ${include_guard}
 #define ${include_guard}
 
+#include "lib/arena.h"
+
 #include <stdint.h>
 #include <stdio.h>
 
@@ -57,28 +61,30 @@ fi
 
 test_file_name="./${day_name}/${day_name}_test.cpp"
 if [ ! -f "$test_file_name" ]; then
+  test_class="${day_name^}Test"
   tee "$test_file_name" <<EOF > /dev/null
 extern "C" {
 #include "${day_name}/${day_name}.h"
 #include "lib/file.h"
 }
 
-#include <cstdio>
-#include <cstdint>
-
 #include "gtest/gtest.h"
+#include "test_utils.hpp"
 
-TEST(${day_name}part1, example) {
-}
+#include <cstdint>
+#include <cstdio>
 
-TEST(${day_name}part1, real) {
-}
+namespace {
+class ${test_class} : public ArenaTest<> {};
+} // namespace
 
-TEST(${day_name}part2, example) {
-}
+TEST_F(${test_class}, Part1Example) {}
 
-TEST(${day_name}part2, real) {
-}
+TEST_F(${test_class}, Part1Real) {}
+
+TEST_F(${test_class}, Part2Example) {}
+
+TEST_F(${test_class}, Part2Real) {}
 EOF
 fi
 

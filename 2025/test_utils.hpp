@@ -13,7 +13,7 @@ static constexpr size_t ARENA_SIZE_1_MIB = 1024 * 1024;
 template <size_t Size = ARENA_SIZE_1_MIB> class ArenaTest : public ::testing::Test {
   protected:
     struct ArenaDeleter {
-        void operator()(void* ptr) { arena_free(static_cast<struct Arena*>(ptr)); }
+        void operator()(struct Arena* arena) { arena_free(arena); }
     };
 
     using ArenaPtr = std::unique_ptr<Arena, ArenaDeleter>;

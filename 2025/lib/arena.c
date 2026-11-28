@@ -17,7 +17,7 @@ struct Arena {
  * @param capacity The desired maximum capacity of the arena. Allocations that attempt to use more
  * memory than this will fail.
  * @return A pointer to the created arena. This will never be null, as the program will terminate if
- * allocation fails. The returned pointer must later be passed to arena_destroy.
+ * allocation fails. The returned pointer must later be passed to arena_free.
  */
 struct Arena* arena_create(size_t capacity) {
     struct Arena* arena = malloc(sizeof(struct Arena));
