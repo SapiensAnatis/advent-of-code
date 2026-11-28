@@ -8,6 +8,7 @@ endif ()
 
 target_sources(aoc2025_lib
         PRIVATE
+        arena.c
         debug.c
         fatal_error.c
         file.c
@@ -25,6 +26,7 @@ target_sources(aoc2025_lib
         FILE_SET HEADERS
         BASE_DIRS ${CMAKE_CURRENT_LIST_DIR}/..
         FILES
+        arena.h
         debug.h
         deleter.h
         fatal_error.h
