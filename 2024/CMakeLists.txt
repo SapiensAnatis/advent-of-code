@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.30)
-project(aoc2024)
+project(aoc2024 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 

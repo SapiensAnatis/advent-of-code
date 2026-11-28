@@ -1,4 +1,7 @@
-project(aoc2025)
+cmake_minimum_required(VERSION 3.30)
+project(aoc2025 LANGUAGES C CXX)
+
+add_subdirectory(hardening)
 
 enable_testing()
 
