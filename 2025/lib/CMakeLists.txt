@@ -28,7 +28,6 @@ target_sources(aoc2025_lib
         FILES
         arena.h
         debug.h
-        deleter.h
         fatal_error.h
         file.h
         grid.h

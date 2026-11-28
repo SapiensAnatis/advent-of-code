@@ -275,8 +275,6 @@ void hash_map_ensure_capacity(struct HashMap* hash_map, const size_t capacity) {
             }
 
             // Move semantics!!!!
-            // This is safe because we are shrinking the vector's length, so hash_map_buckets_free
-            // will not free these entries
             vector_append(new_bucket->entries, &old_entry);
             hash_map->total_values_count += 1;
         }

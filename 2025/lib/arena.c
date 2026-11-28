@@ -72,6 +72,8 @@ void* arena_alloc_aligned(struct Arena* arena, size_t size, size_t align) {
     // offset=7, align=8 -> 14 -> 1110 & ~0111 -> 8
     alloc_start = alloc_start & ~(align - 1);
 
+    assert(alloc_start % align == 0);
+
     size_t new_arena_offset = alloc_start + size;
 
     if (new_arena_offset < arena->offset) {
