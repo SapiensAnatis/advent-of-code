@@ -2,7 +2,6 @@
 #define AOC2025_LIB_VECTOR_H
 
 #include "lib/arena.h"
-#include "lib/ptr_cast.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -57,7 +56,7 @@ void vector_sort(struct Vector* vector, int (*comparer)(const void*, const void*
     }                                                                                              \
                                                                                                    \
     [[maybe_unused]] static inline T* Name##_vector_at(struct Name##Vector vector, size_t index) { \
-        return AOC_PTR_CAST(T*, vector_at(vector.inner, index));                                   \
+        return (T*)vector_at(vector.inner, index);                                                 \
     }                                                                                              \
                                                                                                    \
     [[maybe_unused]] static inline void Name##_vector_append(struct Name##Vector vector,           \
@@ -75,7 +74,7 @@ void vector_sort(struct Vector* vector, int (*comparer)(const void*, const void*
     }                                                                                              \
                                                                                                    \
     [[maybe_unused]] static inline T* Name##_vector_data(struct Name##Vector vector) {             \
-        return AOC_PTR_CAST(T*, vector_data(vector.inner));                                        \
+        return (T*)vector_data(vector.inner);                                                      \
     }                                                                                              \
                                                                                                    \
     [[maybe_unused]] static inline void Name##_vector_pop(struct Name##Vector vector,              \
@@ -84,11 +83,11 @@ void vector_sort(struct Vector* vector, int (*comparer)(const void*, const void*
     }                                                                                              \
                                                                                                    \
     [[maybe_unused]] static inline T* Name##_vector_front(struct Name##Vector vector) {            \
-        return AOC_PTR_CAST(T*, vector_front(vector.inner));                                       \
+        return (T*)vector_front(vector.inner);                                                     \
     }                                                                                              \
                                                                                                    \
     [[maybe_unused]] static inline T* Name##_vector_back(struct Name##Vector vector) {             \
-        return AOC_PTR_CAST(T*, vector_back(vector.inner));                                        \
+        return (T*)vector_back(vector.inner);                                                      \
     }                                                                                              \
                                                                                                    \
     [[maybe_unused]] static inline void Name##_vector_remove_at(struct Name##Vector vector,        \
@@ -109,8 +108,7 @@ void vector_sort(struct Vector* vector, int (*comparer)(const void*, const void*
  */
 #define DEFINE_VECTOR_COMPARATOR(Name, fn)                                                         \
     [[maybe_unused]] static int fn##_untyped(const void* a, const void* b) {                       \
-        return fn(AOC_PTR_CAST(const Name##VectorElement*, a),                                     \
-                  AOC_PTR_CAST(const Name##VectorElement*, b));                                    \
+        return fn((const Name##VectorElement*)a, (const Name##VectorElement*)b);                   \
     }                                                                                              \
                                                                                                    \
     [[maybe_unused]] static const struct Name##VectorComparator fn##_comparator = {fn##_untyped};

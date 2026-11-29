@@ -8,7 +8,6 @@
 #include "lib/arena.h"
 #include "lib/hash_fns.h"
 #include "lib/hash_map.h"
-#include "lib/ptr_cast.h"
 
 /*
  * A hash set is essentially just wrapper over a hash map, where we re-use the hashing properties
@@ -99,7 +98,7 @@ bool hash_set_iterator_move_next(struct HashSetIterator* iter);
         const struct HashSetIterator inner = hash_set_iterator_create(&hash_set->inner);           \
         const struct Name##HashSetIterator result = {                                              \
             .inner = inner,                                                                        \
-            .current_value = AOC_PTR_CAST(const T*, inner.current_value),                          \
+            .current_value = (const T*)inner.current_value,                                        \
         };                                                                                         \
         return result;                                                                             \
     }                                                                                              \
@@ -109,7 +108,7 @@ bool hash_set_iterator_move_next(struct HashSetIterator* iter);
         if (!hash_set_iterator_move_next(&iter->inner)) {                                          \
             return false;                                                                          \
         }                                                                                          \
-        iter->current_value = AOC_PTR_CAST(const T*, iter->inner.current_value);                   \
+        iter->current_value = (const T*)iter->inner.current_value;                                 \
         return true;                                                                               \
     }
 

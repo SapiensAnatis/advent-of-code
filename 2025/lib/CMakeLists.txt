@@ -34,7 +34,6 @@ target_sources(aoc2025_lib
         hash_fns.h
         hash_map.h
         hash_set.h
-        ptr_cast.h
         range.h
         string.h
         string_split.h

@@ -7,7 +7,6 @@
 
 #include "lib/arena.h"
 #include "lib/hash_fns.h"
-#include "lib/ptr_cast.h"
 #include "lib/vector.h"
 
 struct HashMapEntry {
@@ -99,12 +98,12 @@ bool hash_map_iterator_move_next(struct HashMapIterator* iter);
                                                                                                    \
     [[maybe_unused]] static inline V* Name##_hash_map_get_value_ptr(                               \
         struct Name##HashMap* hash_map, const K* key) {                                            \
-        return AOC_PTR_CAST(V*, hash_map_get_value_ptr(&hash_map->inner, key));                    \
+        return (V*)hash_map_get_value_ptr(&hash_map->inner, key);                                  \
     }                                                                                              \
                                                                                                    \
     [[maybe_unused]] static inline V* Name##_hash_map_get_value_ptr_or_add_default(                \
         struct Name##HashMap* hash_map, const K* key) {                                            \
-        return AOC_PTR_CAST(V*, hash_map_get_value_ptr_or_add_default(&hash_map->inner, key));     \
+        return (V*)hash_map_get_value_ptr_or_add_default(&hash_map->inner, key);                   \
     }                                                                                              \
                                                                                                    \
     [[maybe_unused]] static inline bool Name##_hash_map_contains_key(                              \
@@ -137,8 +136,8 @@ bool hash_map_iterator_move_next(struct HashMapIterator* iter);
         const struct HashMapIterator inner = hash_map_iterator_create(&hash_map->inner);           \
         const struct Name##HashMapIterator result = {                                              \
             .inner = inner,                                                                        \
-            .current_key = AOC_PTR_CAST(const K*, inner.current_key),                              \
-            .current_value = AOC_PTR_CAST(V*, inner.current_value),                                \
+            .current_key = (const K*)inner.current_key,                                            \
+            .current_value = (V*)inner.current_value,                                              \
         };                                                                                         \
         return result;                                                                             \
     }                                                                                              \
@@ -148,8 +147,8 @@ bool hash_map_iterator_move_next(struct HashMapIterator* iter);
         if (!hash_map_iterator_move_next(&iter->inner)) {                                          \
             return false;                                                                          \
         }                                                                                          \
-        iter->current_key = AOC_PTR_CAST(const K*, iter->inner.current_key);                       \
-        iter->current_value = AOC_PTR_CAST(V*, iter->inner.current_value);                         \
+        iter->current_key = (const K*)iter->inner.current_key;                                     \
+        iter->current_value = (V*)iter->inner.current_value;                                       \
         return true;                                                                               \
     }
 
