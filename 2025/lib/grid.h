@@ -49,6 +49,10 @@ void grid_print(const struct Grid* grid);
 struct GridAdjacentSquares grid_get_adjacent_squares(const struct Grid* grid, grid_coord x,
                                                      grid_coord y);
 
+size_t hash_grid_point(const struct GridPoint* point);
+
+bool equal_grid_point(const struct GridPoint* point1, const struct GridPoint* point2);
+
 struct GridAdjacentPoints grid_get_adjacent_points(const struct Grid* grid, grid_coord x,
                                                    grid_coord y);
 

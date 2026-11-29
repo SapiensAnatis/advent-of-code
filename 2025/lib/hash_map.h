@@ -69,11 +69,21 @@ bool hash_map_iterator_move_next(struct HashMapIterator* iter);
  * @param Name Prefix for the generated identifiers (must be a single token).
  * @param K The key type.
  * @param V The value type.
- * @param hash_fn The HashFn to hash keys with. Must interpret its argument as a K.
- * @param equal_fn The EqualFn to compare keys with. Must interpret its arguments as K.
+ * @param hash_fn The function to hash keys with, with signature size_t (const K*).
+ * @param equal_fn The function to compare keys with, with signature bool (const K*, const K*).
+ * Both are checked against K at compile time.
  * @note The map's address must stay stable while an iterator over it is in use.
  */
 #define DECLARE_HASH_MAP(Name, K, V, hash_fn, equal_fn)                                            \
+    [[maybe_unused]] static size_t Name##_hash_map_hash_untyped(const void* value) {               \
+        return hash_fn((const K*)value);                                                           \
+    }                                                                                              \
+                                                                                                   \
+    [[maybe_unused]] static bool Name##_hash_map_equal_untyped(const void* value1,                 \
+                                                               const void* value2) {               \
+        return equal_fn((const K*)value1, (const K*)value2);                                       \
+    }                                                                                              \
+                                                                                                   \
     struct Name##HashMap {                                                                         \
         struct HashMap inner;                                                                      \
     };                                                                                             \
@@ -87,7 +97,8 @@ bool hash_map_iterator_move_next(struct HashMapIterator* iter);
     [[maybe_unused]] static inline struct Name##HashMap Name##_hash_map_create(                    \
         struct Arena* arena) {                                                                     \
         const struct Name##HashMap result = {                                                      \
-            .inner = hash_map_create(sizeof(K), sizeof(V), (hash_fn), (equal_fn), arena)};         \
+            .inner = hash_map_create(sizeof(K), sizeof(V), Name##_hash_map_hash_untyped,           \
+                                     Name##_hash_map_equal_untyped, arena)};                       \
         return result;                                                                             \
     }                                                                                              \
                                                                                                    \

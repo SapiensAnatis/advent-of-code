@@ -47,11 +47,21 @@ bool hash_set_iterator_move_next(struct HashSetIterator* iter);
  * the hash_set_* API.
  * @param Name Prefix for the generated identifiers (must be a single token).
  * @param T The value type.
- * @param hash_fn The HashFn to hash values with. Must interpret its argument as a T.
- * @param equal_fn The EqualFn to compare values with. Must interpret its arguments as T.
+ * @param hash_fn The function to hash values with, with signature size_t (const T*).
+ * @param equal_fn The function to compare values with, with signature bool (const T*, const T*).
+ * Both are checked against T at compile time.
  * @note The set's address must stay stable while an iterator over it is in use.
  */
 #define DECLARE_HASH_SET(Name, T, hash_fn, equal_fn)                                               \
+    [[maybe_unused]] static size_t Name##_hash_set_hash_untyped(const void* value) {               \
+        return hash_fn((const T*)value);                                                           \
+    }                                                                                              \
+                                                                                                   \
+    [[maybe_unused]] static bool Name##_hash_set_equal_untyped(const void* value1,                 \
+                                                               const void* value2) {               \
+        return equal_fn((const T*)value1, (const T*)value2);                                       \
+    }                                                                                              \
+                                                                                                   \
     struct Name##HashSet {                                                                         \
         struct HashSet inner;                                                                      \
     };                                                                                             \
@@ -64,7 +74,8 @@ bool hash_set_iterator_move_next(struct HashSetIterator* iter);
     [[maybe_unused]] static inline struct Name##HashSet Name##_hash_set_create(                    \
         struct Arena* arena) {                                                                     \
         const struct Name##HashSet result = {                                                      \
-            .inner = hash_set_create(sizeof(T), (hash_fn), (equal_fn), arena)};                    \
+            .inner = hash_set_create(sizeof(T), Name##_hash_set_hash_untyped,                      \
+                                     Name##_hash_set_equal_untyped, arena)};                       \
         return result;                                                                             \
     }                                                                                              \
                                                                                                    \

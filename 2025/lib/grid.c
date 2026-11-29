@@ -2,6 +2,7 @@
 
 #include "lib/arena.h"
 #include "lib/debug.h"
+#include "lib/hash_fns.h"
 #include "lib/string.h"
 #include "lib/string_view.h"
 
@@ -134,4 +135,23 @@ struct GridAdjacentPoints grid_get_adjacent_points(const struct Grid* grid, cons
     }
 
     return result;
+}
+
+/**
+ * @brief Hashes a grid point, for use as a hash map / hash set key.
+ * @param point The point to hash.
+ * @return A hash combining both co-ordinates.
+ */
+size_t hash_grid_point(const struct GridPoint* point) {
+    return hash_combine((size_t)point->x, (size_t)point->y);
+}
+
+/**
+ * @brief Compares two grid points for equality.
+ * @param point1 The first point.
+ * @param point2 The second point.
+ * @return True if both co-ordinates are equal.
+ */
+bool equal_grid_point(const struct GridPoint* point1, const struct GridPoint* point2) {
+    return point1->x == point2->x && point1->y == point2->y;
 }
