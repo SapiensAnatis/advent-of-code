@@ -8,4 +8,6 @@
 
 uint32_t day08_part1(FILE* file, bool example, struct Arena* arena);
 
+uint64_t day08_part2(FILE* file, struct Arena* arena);
+
 #endif // AOC2025_DAY08_H

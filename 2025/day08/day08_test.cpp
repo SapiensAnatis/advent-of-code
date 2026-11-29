@@ -3,8 +3,8 @@ extern "C" {
 #include "lib/file.h"
 }
 
-#include "gtest/gtest.h"
 #include "test_utils.hpp"
+#include "gtest/gtest.h"
 
 #include <cstdint>
 #include <cstdio>
@@ -29,6 +29,13 @@ TEST_F(Day08Test, Part1Real) {
     printf("answer = %d\n", answer);
 }
 
-TEST_F(Day08Test, Part2Example) {}
+TEST_F(Day08Test, Part2Example) {
+    FILE* const example = get_example_input(8);
+
+    const uint32_t answer = day08_part2(example, arena.get());
+    printf("answer = %d\n", answer);
+
+    ASSERT_EQ(25272, answer);
+}
 
 TEST_F(Day08Test, Part2Real) {}

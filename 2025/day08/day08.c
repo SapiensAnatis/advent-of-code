@@ -12,6 +12,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 struct JunctionBox {
     uint32_t x;
@@ -66,7 +67,7 @@ static int compare_uint32_t_desc(const void* a, const void* b) {
     return 0;
 }
 
-uint32_t day08_part1(FILE* file, bool example, struct Arena* arena) {
+static struct JunctionBoxVector parse_input(FILE* file, struct Arena* arena) {
     char buffer[256];
 
     struct JunctionBoxVector box_positions = JunctionBox_vector_create(arena);
@@ -93,10 +94,45 @@ uint32_t day08_part1(FILE* file, bool example, struct Arena* arena) {
         JunctionBox_vector_append(box_positions, &pos);
     }
 
-    const size_t max_pair_count = example ? 10 : 1000;
+    return box_positions;
+}
 
+static struct JunctionBoxPairVector pair_boxes(struct JunctionBoxVector box_positions,
+                                               struct Arena* arena) {
     struct JunctionBoxPairVector box_pairs = JunctionBoxPair_vector_create(arena);
+    for (size_t i = 0; i < JunctionBox_vector_size(box_positions); i++) {
+        struct JunctionBox* box_1 = JunctionBox_vector_at(box_positions, i);
+        uint64_t min_distance = UINT64_MAX;
+        struct JunctionBox* min_distance_box = nullptr;
 
+        for (size_t j = i + 1; j < JunctionBox_vector_size(box_positions); j++) {
+            struct JunctionBox* box_2 = JunctionBox_vector_at(box_positions, j);
+            const uint64_t distance_sq = calc_distance_sq(box_1, box_2);
+
+            if (distance_sq < min_distance) {
+                min_distance = distance_sq;
+                min_distance_box = box_2;
+            }
+        }
+
+        if (min_distance_box == nullptr) {
+            continue;
+        }
+
+        const struct JunctionBoxPair pair = {
+            .box_1 = box_1, .box_2 = min_distance_box, .distance_sq = min_distance};
+
+        JunctionBoxPair_vector_append(box_pairs, &pair);
+    }
+
+    JunctionBoxPair_vector_sort(box_pairs, compare_box_pairs_comparator);
+
+    return box_pairs;
+}
+
+static struct JunctionBoxPairVector pair_boxes_limit(struct JunctionBoxVector box_positions,
+                                                     size_t max_pair_count, struct Arena* arena) {
+    struct JunctionBoxPairVector box_pairs = JunctionBoxPair_vector_create(arena);
     for (size_t i = 0; i < JunctionBox_vector_size(box_positions); i++) {
         struct JunctionBox* box_1 = JunctionBox_vector_at(box_positions, i);
         for (size_t j = i + 1; j < JunctionBox_vector_size(box_positions); j++) {
@@ -127,75 +163,106 @@ uint32_t day08_part1(FILE* file, bool example, struct Arena* arena) {
         }
     }
 
-    int32_t next_circuit_no = 1;
-    size_t made_connections_count = 0;
+    return box_pairs;
+}
 
-    // Iterate through the sorted vector
-    for (size_t i = 0;
-         i < JunctionBoxPair_vector_size(box_pairs) && made_connections_count < max_pair_count;
-         i++) {
-        const struct JunctionBoxPair* pair = JunctionBoxPair_vector_at(box_pairs, i);
-        if (pair->box_1->circuit_no == 0 && pair->box_2->circuit_no == 0) {
-            // Create a new circuit
-            DEBUG_PRINT("Connecting Box(%u,%u,%u) to Box(%u,%u,%u) in new circuit %d",
-                        pair->box_1->x, pair->box_1->y, pair->box_1->z, pair->box_2->x,
-                        pair->box_2->y, pair->box_2->z, next_circuit_no);
+struct BoxConnectionContext {
+    uint32_t circuit_no_counter;
+    uint32_t last_connected_x_coords[2];
+};
 
-            pair->box_1->circuit_no = next_circuit_no;
-            pair->box_2->circuit_no = next_circuit_no;
-            next_circuit_no += 1;
-            made_connections_count += 1;
-        } else if (pair->box_1->circuit_no == 0) {
-            // Join box 1 into box 2's circuit
-            DEBUG_PRINT("Connecting Box(%u,%u,%u) to Box(%u,%u,%u) in box 2's circuit %d",
-                        pair->box_1->x, pair->box_1->y, pair->box_1->z, pair->box_2->x,
-                        pair->box_2->y, pair->box_2->z, pair->box_2->circuit_no);
+static bool maybe_connect_boxes(struct JunctionBoxPair* pair,
+                                struct JunctionBoxVector box_positions,
+                                struct BoxConnectionContext* ctx) {
+    const uint32_t next_circuit_no = ++ctx->circuit_no_counter;
 
-            pair->box_1->circuit_no = pair->box_2->circuit_no;
-            made_connections_count += 1;
-        } else if (pair->box_2->circuit_no == 0) {
-            // Join box 2 into box 1's circuit
-            DEBUG_PRINT("Connecting Box(%u,%u,%u) to Box(%u,%u,%u) in box 1's circuit %d",
-                        pair->box_1->x, pair->box_1->y, pair->box_1->z, pair->box_2->x,
-                        pair->box_2->y, pair->box_2->z, pair->box_1->circuit_no);
+    bool made_connection = false;
 
-            pair->box_2->circuit_no = pair->box_1->circuit_no;
-            made_connections_count += 1;
-        } else if (pair->box_2->circuit_no != pair->box_1->circuit_no) { // Merge circuits
-            DEBUG_PRINT("Merging Box(%u,%u,%u) circuit %d with Box(%u,%u,%u) circuit %d into new "
-                        "circuit %d",
-                        pair->box_1->x, pair->box_1->y, pair->box_1->z, pair->box_1->circuit_no,
-                        pair->box_2->x, pair->box_2->y, pair->box_2->z, pair->box_2->circuit_no,
-                        next_circuit_no);
+    if (pair->box_1->circuit_no == 0 && pair->box_2->circuit_no == 0) {
+        // Create a new circuit
+        DEBUG_PRINT("Connecting Box(%u,%u,%u) to Box(%u,%u,%u) in new circuit %d", pair->box_1->x,
+                    pair->box_1->y, pair->box_1->z, pair->box_2->x, pair->box_2->y, pair->box_2->z,
+                    next_circuit_no);
 
-            const uint32_t target_circuit_no_1 = pair->box_1->circuit_no;
-            const uint32_t target_circuit_no_2 = pair->box_2->circuit_no;
+        pair->box_1->circuit_no = next_circuit_no;
+        pair->box_2->circuit_no = next_circuit_no;
 
-            for (size_t j = 0; j < JunctionBox_vector_size(box_positions); j++) {
-                struct JunctionBox* box = JunctionBox_vector_at(box_positions, j);
-                if (box->circuit_no == target_circuit_no_1 ||
-                    box->circuit_no == target_circuit_no_2) {
-                    DEBUG_PRINT("Moving Box(%u,%u,%u) from circuit %d to circuit %d", box->x,
-                                box->y, box->z, box->circuit_no, next_circuit_no);
-                    box->circuit_no = next_circuit_no;
-                }
+        made_connection = true;
+    } else if (pair->box_1->circuit_no == 0) {
+        // Join box 1 into box 2's circuit
+        DEBUG_PRINT("Connecting Box(%u,%u,%u) to Box(%u,%u,%u) in box 2's circuit %d",
+                    pair->box_1->x, pair->box_1->y, pair->box_1->z, pair->box_2->x, pair->box_2->y,
+                    pair->box_2->z, pair->box_2->circuit_no);
+
+        pair->box_1->circuit_no = pair->box_2->circuit_no;
+
+        made_connection = true;
+    } else if (pair->box_2->circuit_no == 0) {
+        // Join box 2 into box 1's circuit
+        DEBUG_PRINT("Connecting Box(%u,%u,%u) to Box(%u,%u,%u) in box 1's circuit %d",
+                    pair->box_1->x, pair->box_1->y, pair->box_1->z, pair->box_2->x, pair->box_2->y,
+                    pair->box_2->z, pair->box_1->circuit_no);
+
+        pair->box_2->circuit_no = pair->box_1->circuit_no;
+
+        made_connection = true;
+    } else if (pair->box_2->circuit_no != pair->box_1->circuit_no) { // Merge circuits
+        DEBUG_PRINT("Merging Box(%u,%u,%u) circuit %d with Box(%u,%u,%u) circuit %d into new "
+                    "circuit %d",
+                    pair->box_1->x, pair->box_1->y, pair->box_1->z, pair->box_1->circuit_no,
+                    pair->box_2->x, pair->box_2->y, pair->box_2->z, pair->box_2->circuit_no,
+                    next_circuit_no);
+
+        const uint32_t target_circuit_no_1 = pair->box_1->circuit_no;
+        const uint32_t target_circuit_no_2 = pair->box_2->circuit_no;
+
+        for (size_t j = 0; j < JunctionBox_vector_size(box_positions); j++) {
+            struct JunctionBox* box = JunctionBox_vector_at(box_positions, j);
+            if (box->circuit_no == target_circuit_no_1 || box->circuit_no == target_circuit_no_2) {
+                DEBUG_PRINT("Moving Box(%u,%u,%u) from circuit %d to circuit %d", box->x, box->y,
+                            box->z, box->circuit_no, next_circuit_no);
+                box->circuit_no = next_circuit_no;
             }
-            next_circuit_no += 1;
-            made_connections_count += 1;
-        } else {
-            DEBUG_PRINT("Cannot connect Box(%u,%u,%u) to Box(%u,%u,%u): both already members of "
-                        "the same circuit %d and %d",
-                        pair->box_1->x, pair->box_1->y, pair->box_1->z, pair->box_2->x,
-                        pair->box_2->y, pair->box_2->z, pair->box_1->circuit_no,
-                        pair->box_2->circuit_no);
-            made_connections_count += 1; // I don't get this
         }
+
+        made_connection = true;
+    } else {
+        DEBUG_PRINT("Cannot connect Box(%u,%u,%u) to Box(%u,%u,%u): both already members of "
+                    "the same circuit %d and %d",
+                    pair->box_1->x, pair->box_1->y, pair->box_1->z, pair->box_2->x, pair->box_2->y,
+                    pair->box_2->z, pair->box_1->circuit_no, pair->box_2->circuit_no);
     }
 
-    uint32_t circuit_sizes[1000] = {0};
+    if (made_connection) {
+        ctx->last_connected_x_coords[0] = pair->box_1->x;
+        ctx->last_connected_x_coords[1] = pair->box_2->x;
+    }
+
+    return made_connection;
+}
+
+uint32_t day08_part1(FILE* file, bool example, struct Arena* arena) {
+    struct BoxConnectionContext ctx = {};
+
+    struct JunctionBoxVector box_positions = parse_input(file, arena);
+
+    const size_t max_pair_count = example ? 10 : 1000;
+
+    struct JunctionBoxPairVector box_pairs = pair_boxes_limit(box_positions, max_pair_count, arena);
+
+    // Iterate through the sorted vector
+    for (size_t i = 0; i < JunctionBoxPair_vector_size(box_pairs); i++) {
+        struct JunctionBoxPair* pair = JunctionBoxPair_vector_at(box_pairs, i);
+        maybe_connect_boxes(pair, box_positions, &ctx);
+    }
+
+    static constexpr size_t circuit_array_len =
+        1001; // starts at 1 and evaluates up to 1000 circuits
+
+    uint32_t circuit_sizes[circuit_array_len] = {0};
     for (size_t j = 0; j < JunctionBox_vector_size(box_positions); j++) {
         const struct JunctionBox* box = JunctionBox_vector_at(box_positions, j);
-        assert(box->circuit_no < 1000);
+        assert(box->circuit_no < circuit_array_len);
         if (box->circuit_no != 0) {
             circuit_sizes[box->circuit_no] += 1;
         }
@@ -214,4 +281,28 @@ uint32_t day08_part1(FILE* file, bool example, struct Arena* arena) {
     const uint32_t result = circuit_sizes[0] * circuit_sizes[1] * circuit_sizes[2];
 
     return result;
+}
+
+uint64_t day08_part2(FILE* file, struct Arena* arena) {
+    struct BoxConnectionContext ctx = {};
+
+    Vector(JunctionBox) box_positions = parse_input(file, arena);
+    Vector(JunctionBoxPair) box_pairs = pair_boxes(box_positions, arena);
+
+    DEBUG_PRINT("Got %zu box pairs", JunctionBoxPair_vector_size(box_pairs));
+
+    bool any_connection_made = false;
+    do {
+        any_connection_made = false;
+        
+        for (size_t i = 0; i < JunctionBoxPair_vector_size(box_pairs); i++) {
+            struct JunctionBoxPair* pair = JunctionBoxPair_vector_at(box_pairs, i);
+            any_connection_made |= maybe_connect_boxes(pair, box_positions, &ctx);
+        }
+    } while (any_connection_made);
+
+    DEBUG_PRINT("Last connected x co-ordinates: %d and %d", ctx.last_connected_x_coords[0],
+                ctx.last_connected_x_coords[1]);
+
+    return 0;
 }
