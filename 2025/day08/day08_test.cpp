@@ -7,10 +7,12 @@ extern "C" {
 #include "gtest/gtest.h"
 
 #include <cstdint>
+#include <cinttypes>
 #include <cstdio>
 
 namespace {
-class Day08Test : public ArenaTest<> {};
+static constexpr size_t Day08ArenaSize = 32ul * 1024 * 1024;
+class Day08Test : public ArenaTest<Day08ArenaSize> {};
 } // namespace
 
 TEST_F(Day08Test, Part1Example) {
@@ -41,6 +43,6 @@ TEST_F(Day08Test, Part2Example) {
 TEST_F(Day08Test, Part2Real) {
     FILE* const real = get_real_input(8);
 
-    const uint32_t answer = day08_part2(real, arena.get());
-    printf("answer = %d\n", answer);
+    const uint64_t answer = day08_part2(real, arena.get());
+    printf("answer = %" PRId64 "\n", answer);
 }
