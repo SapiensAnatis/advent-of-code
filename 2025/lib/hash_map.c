@@ -28,6 +28,8 @@ static struct HashMapBucket* hash_map_get_bucket(const struct HashMap* hash_map,
 
 static struct HashMapEntry hash_map_create_new_entry(const struct HashMap* hash_map,
                                                      const void* key, const void* value) {
+    // This is really slow, research suggests we could probably do better by having inline value slots in the array,
+    // where each has a header to say what key is associated with it etc.
     struct HashMapEntry new_entry;
     new_entry.key =
         arena_alloc_aligned(hash_map->arena, hash_map->key_size, alignof(max_align_t)).ptr;
