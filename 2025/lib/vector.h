@@ -32,6 +32,15 @@ void vector_remove_at(struct Vector* vector, size_t index);
 void vector_sort(struct Vector* vector, int (*comparer)(const void*, const void*));
 
 /**
+ * @brief Names the vector type declared by DECLARE_VECTOR(Name, T).
+ * @param Name Prefix for generated identifier (must be a single token).
+ *
+ * This could have been an inline definition and thus be used before DECLARE_VECTOR,
+ * as of C23, but C++ doesn't support that when this header gets included from there.
+ */
+#define Vector(Name) struct Name##Vector
+
+/**
  * Declare a type-safe wrapper around struct Vector for elements of type T.
  * Generates struct NameVector and Name_vector_* functions mirroring the vector_* API.
  * @param Name Prefix for the generated identifiers (must be a single token).
@@ -39,64 +48,59 @@ void vector_sort(struct Vector* vector, int (*comparer)(const void*, const void*
  */
 #define DECLARE_VECTOR(Name, T)                                                                    \
     typedef T Name##VectorElement;                                                                 \
-                                                                                                   \
     struct Name##Vector {                                                                          \
         struct Vector* inner;                                                                      \
     };                                                                                             \
-                                                                                                   \
-    /* Intended to be created via DEFINE_VECTOR_COMPARATOR, which checks the comparator */         \
-    /* against T. Not enforced: C can't stop one being built by hand. */                           \
     struct Name##VectorComparator {                                                                \
         int (*untyped)(const void*, const void*);                                                  \
     };                                                                                             \
                                                                                                    \
-    [[maybe_unused]] static inline struct Name##Vector Name##_vector_create(struct Arena* arena) { \
-        const struct Name##Vector result = {.inner = vector_create(sizeof(T), arena)};             \
+    [[maybe_unused]] static inline Vector(Name) Name##_vector_create(struct Arena* arena) {        \
+        const Vector(Name) result = {.inner = vector_create(sizeof(T), arena)};                    \
         return result;                                                                             \
     }                                                                                              \
                                                                                                    \
-    [[maybe_unused]] static inline T* Name##_vector_at(struct Name##Vector vector, size_t index) { \
+    [[maybe_unused]] static inline T* Name##_vector_at(Vector(Name) vector, size_t index) {        \
         return (T*)vector_at(vector.inner, index);                                                 \
     }                                                                                              \
                                                                                                    \
-    [[maybe_unused]] static inline void Name##_vector_append(struct Name##Vector vector,           \
+    [[maybe_unused]] static inline void Name##_vector_append(Vector(Name) vector,                  \
                                                              const T* element) {                   \
         vector_append(vector.inner, element);                                                      \
     }                                                                                              \
                                                                                                    \
     [[maybe_unused]] static inline void Name##_vector_append_range(                                \
-        struct Name##Vector vector, const T* elements, size_t elements_size) {                     \
+        Vector(Name) vector, const T* elements, size_t elements_size) {                            \
         vector_append_range(vector.inner, elements, elements_size);                                \
     }                                                                                              \
                                                                                                    \
-    [[maybe_unused]] static inline size_t Name##_vector_size(struct Name##Vector vector) {         \
+    [[maybe_unused]] static inline size_t Name##_vector_size(Vector(Name) vector) {                \
         return vector_size(vector.inner);                                                          \
     }                                                                                              \
                                                                                                    \
-    [[maybe_unused]] static inline T* Name##_vector_data(struct Name##Vector vector) {             \
+    [[maybe_unused]] static inline T* Name##_vector_data(Vector(Name) vector) {                    \
         return (T*)vector_data(vector.inner);                                                      \
     }                                                                                              \
                                                                                                    \
-    [[maybe_unused]] static inline void Name##_vector_pop(struct Name##Vector vector,              \
-                                                          T* out_value) {                          \
+    [[maybe_unused]] static inline void Name##_vector_pop(Vector(Name) vector, T* out_value) {     \
         vector_pop(vector.inner, out_value);                                                       \
     }                                                                                              \
                                                                                                    \
-    [[maybe_unused]] static inline T* Name##_vector_front(struct Name##Vector vector) {            \
+    [[maybe_unused]] static inline T* Name##_vector_front(Vector(Name) vector) {                   \
         return (T*)vector_front(vector.inner);                                                     \
     }                                                                                              \
                                                                                                    \
-    [[maybe_unused]] static inline T* Name##_vector_back(struct Name##Vector vector) {             \
+    [[maybe_unused]] static inline T* Name##_vector_back(Vector(Name) vector) {                    \
         return (T*)vector_back(vector.inner);                                                      \
     }                                                                                              \
                                                                                                    \
-    [[maybe_unused]] static inline void Name##_vector_remove_at(struct Name##Vector vector,        \
+    [[maybe_unused]] static inline void Name##_vector_remove_at(Vector(Name) vector,               \
                                                                 size_t index) {                    \
         vector_remove_at(vector.inner, index);                                                     \
     }                                                                                              \
                                                                                                    \
     [[maybe_unused]] static inline void Name##_vector_sort(                                        \
-        struct Name##Vector vector, struct Name##VectorComparator comparer) {                      \
+        Vector(Name) vector, struct Name##VectorComparator comparer) {                             \
         vector_sort(vector.inner, comparer.untyped);                                               \
     }
 
@@ -114,9 +118,9 @@ void vector_sort(struct Vector* vector, int (*comparer)(const void*, const void*
     [[maybe_unused]] static const struct Name##VectorComparator fn##_comparator = {fn##_untyped};
 
 // Vectors of primitive types. Vectors of structs are declared alongside the struct definition.
-DECLARE_VECTOR(Char, char)
-DECLARE_VECTOR(Int32, int32_t)
-DECLARE_VECTOR(Int64, int64_t)
-DECLARE_VECTOR(Size, size_t)
+DECLARE_VECTOR(char, char)
+DECLARE_VECTOR(int32, int32_t)
+DECLARE_VECTOR(int64, int64_t)
+DECLARE_VECTOR(size, size_t)
 
 #endif // AOC2025_LIB_VECTOR_H

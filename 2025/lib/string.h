@@ -8,7 +8,7 @@
 #include <stddef.h>
 
 struct String {
-    struct CharVector char_buffer;
+    Vector(char) char_buffer;
     struct Arena* arena;
 };
 

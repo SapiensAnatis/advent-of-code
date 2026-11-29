@@ -13,17 +13,17 @@ static constexpr char NULL_TERMINATOR = '\0';
 
 [[maybe_unused]] static bool string_is_null_terminated(const struct String* string) {
     const char* last_char =
-        Char_vector_at(string->char_buffer, Char_vector_size(string->char_buffer) - 1);
+        char_vector_at(string->char_buffer, char_vector_size(string->char_buffer) - 1);
     return *last_char == '\0';
 }
 
 struct String* string_create(const char* value, struct Arena* arena) {
     struct String* result = ARENA_ALLOC(arena, struct String);
 
-    result->char_buffer = Char_vector_create(arena);
+    result->char_buffer = char_vector_create(arena);
 
-    Char_vector_append_range(result->char_buffer, value, strlen(value));
-    Char_vector_append(result->char_buffer, &NULL_TERMINATOR);
+    char_vector_append_range(result->char_buffer, value, strlen(value));
+    char_vector_append(result->char_buffer, &NULL_TERMINATOR);
 
     return result;
 }
@@ -36,25 +36,25 @@ struct String* string_copy(const struct String* value) {
 
 void string_append(struct String* string, const char* value) {
     assert(string_is_null_terminated(string));
-    Char_vector_pop(string->char_buffer, nullptr); // Remove existing null terminator
-    Char_vector_append_range(string->char_buffer, value, strlen(value));
-    Char_vector_append(string->char_buffer, &NULL_TERMINATOR);
+    char_vector_pop(string->char_buffer, nullptr); // Remove existing null terminator
+    char_vector_append_range(string->char_buffer, value, strlen(value));
+    char_vector_append(string->char_buffer, &NULL_TERMINATOR);
 }
 
 void string_trim_end(struct String* string, const char target) {
     // -2: last index (size - 1) is \0, last char is at (size - 2)
     assert(string_is_null_terminated(string));
     char* current_ending =
-        Char_vector_at(string->char_buffer, Char_vector_size(string->char_buffer) - 2);
+        char_vector_at(string->char_buffer, char_vector_size(string->char_buffer) - 2);
 
     DEBUG_PRINT("Trimming string. Current ending: %d, target for removal: %d", (int)*current_ending,
                 (int)target);
 
     while (*current_ending == target) {
         DEBUG_PRINT("Removing one character");
-        Char_vector_pop(string->char_buffer, nullptr); // pop current null terminator
-        Char_vector_pop(string->char_buffer, nullptr); // pop character to trim
-        Char_vector_append(string->char_buffer,
+        char_vector_pop(string->char_buffer, nullptr); // pop current null terminator
+        char_vector_pop(string->char_buffer, nullptr); // pop character to trim
+        char_vector_append(string->char_buffer,
                            &NULL_TERMINATOR); // re-insert null terminator where trimmed char was
     }
 }
@@ -64,10 +64,10 @@ struct StringView string_to_string_view(struct String* string) {
     return result;
 }
 
-char* string_data(struct String* string) { return Char_vector_data(string->char_buffer); }
+char* string_data(struct String* string) { return char_vector_data(string->char_buffer); }
 
 size_t string_length(const struct String* string) {
     // Exclude the null terminator, matching strlen
     assert(string_is_null_terminated(string));
-    return Char_vector_size(string->char_buffer) - 1;
+    return char_vector_size(string->char_buffer) - 1;
 }
