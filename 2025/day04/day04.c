@@ -65,7 +65,7 @@ int32_t day04_part2(FILE* file, struct Arena* arena) {
         abort();
     }
 
-    struct GridCoordinateVector coords_to_edit = GridCoordinate_vector_create(arena);
+    struct GridPointVector points_to_edit = GridPoint_vector_create(arena);
 
     // Find initial squares that can be removed
     for (grid_coord x = 0; x < grid->size_x; x++) {
@@ -79,8 +79,8 @@ int32_t day04_part2(FILE* file, struct Arena* arena) {
 
             if (paper_squares_count < 4) {
                 // Reachable; can be removed
-                struct GridCoordinate coords = {.x = x, .y = y};
-                GridCoordinate_vector_append(coords_to_edit, &coords);
+                struct GridPoint point = {.x = x, .y = y};
+                GridPoint_vector_append(points_to_edit, &point);
             }
         }
     }
@@ -91,38 +91,38 @@ int32_t day04_part2(FILE* file, struct Arena* arena) {
     int32_t removed_paper_count = 0;
 
     do {
-        struct GridCoordinate coord;
-        GridCoordinate_vector_pop(coords_to_edit, &coord);
+        struct GridPoint point;
+        GridPoint_vector_pop(points_to_edit, &point);
 
-        // The co-ordinates we queue up are not guaranteed to be unique, so check if we have
+        // The points we queue up are not guaranteed to be unique, so check if we have
         // already removed a paper roll here
-        if (grid_get_square(grid, coord.x, coord.y) != '@') {
+        if (grid_get_square(grid, point.x, point.y) != '@') {
             continue;
         }
 
-        grid_set_square(grid, coord.x, coord.y, '.');
+        grid_set_square(grid, point.x, point.y, '.');
         removed_paper_count += 1;
 
-        const struct GridAdjacentCoordinates adjacent_coords =
-            grid_get_adjacent_coords(grid, coord.x, coord.y);
+        const struct GridAdjacentPoints adjacent_points =
+            grid_get_adjacent_points(grid, point.x, point.y);
 
-        for (uint8_t i = 0; i < adjacent_coords.count; i++) {
-            const struct GridCoordinate neighbour_coord = adjacent_coords.coords[i];
+        for (uint8_t i = 0; i < adjacent_points.count; i++) {
+            const struct GridPoint neighbour_point = adjacent_points.points[i];
 
-            if (grid_get_square(grid, neighbour_coord.x, neighbour_coord.y) != '@') {
+            if (grid_get_square(grid, neighbour_point.x, neighbour_point.y) != '@') {
                 continue;
             }
 
             const uint8_t paper_squares_count =
-                get_adjacent_paper_count(grid, neighbour_coord.x, neighbour_coord.y);
+                get_adjacent_paper_count(grid, neighbour_point.x, neighbour_point.y);
 
             if (paper_squares_count < 4) {
-                GridCoordinate_vector_append(
-                    coords_to_edit,
-                    &neighbour_coord); // NOTE: this overwrites coord, do not use after this point
+                GridPoint_vector_append(
+                    points_to_edit,
+                    &neighbour_point); // NOTE: this overwrites point, do not use after this point
             }
         }
-    } while (GridCoordinate_vector_size(coords_to_edit) > 0);
+    } while (GridPoint_vector_size(points_to_edit) > 0);
 
     return removed_paper_count;
 }

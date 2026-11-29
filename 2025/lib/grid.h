@@ -19,21 +19,21 @@ struct Grid {
     struct Arena* arena;
 };
 
-struct GridCoordinate {
+struct GridPoint {
     grid_coord x;
     grid_coord y;
 };
 
-DECLARE_VECTOR(GridCoordinate, struct GridCoordinate)
+DECLARE_VECTOR(GridPoint, struct GridPoint)
 
 struct GridAdjacentSquares {
     uint8_t count;
     char squares[8];
 };
 
-struct GridAdjacentCoordinates {
+struct GridAdjacentPoints {
     uint8_t count;
-    struct GridCoordinate coords[8];
+    struct GridPoint points[8];
 };
 
 struct Grid* grid_create(struct String* data, struct Arena* arena);
@@ -49,7 +49,7 @@ void grid_print(const struct Grid* grid);
 struct GridAdjacentSquares grid_get_adjacent_squares(const struct Grid* grid, grid_coord x,
                                                      grid_coord y);
 
-struct GridAdjacentCoordinates grid_get_adjacent_coords(const struct Grid* grid, grid_coord x,
-                                                        grid_coord y);
+struct GridAdjacentPoints grid_get_adjacent_points(const struct Grid* grid, grid_coord x,
+                                                   grid_coord y);
 
 #endif // AOC2025_LIB_GRID_H

@@ -102,21 +102,21 @@ struct GridAdjacentSquares grid_get_adjacent_squares(const struct Grid* grid, co
                                                      const grid_coord y) {
     struct GridAdjacentSquares result = {0};
 
-    const struct GridAdjacentCoordinates coords = grid_get_adjacent_coords(grid, x, y);
+    const struct GridAdjacentPoints adjacent_points = grid_get_adjacent_points(grid, x, y);
 
-    result.count = coords.count;
+    result.count = adjacent_points.count;
 
-    for (size_t i = 0; i < coords.count; i++) {
-        const struct GridCoordinate coord = coords.coords[i];
-        result.squares[i] = grid_get_square(grid, coord.x, coord.y);
+    for (size_t i = 0; i < adjacent_points.count; i++) {
+        const struct GridPoint point = adjacent_points.points[i];
+        result.squares[i] = grid_get_square(grid, point.x, point.y);
     }
 
     return result;
 }
 
-struct GridAdjacentCoordinates grid_get_adjacent_coords(const struct Grid* grid, const grid_coord x,
-                                                        const grid_coord y) {
-    struct GridAdjacentCoordinates result = {0};
+struct GridAdjacentPoints grid_get_adjacent_points(const struct Grid* grid, const grid_coord x,
+                                                   const grid_coord y) {
+    struct GridAdjacentPoints result = {0};
 
     for (grid_coord x_search = x - 1; x_search <= x + 1; x_search++) {
         for (grid_coord y_search = y - 1; y_search <= y + 1; y_search++) {
@@ -127,7 +127,7 @@ struct GridAdjacentCoordinates grid_get_adjacent_coords(const struct Grid* grid,
             const bool in_bounds = grid_calc_index(grid, x_search, y_search) != -1;
             if (in_bounds) {
                 assert(result.count < 8);
-                result.coords[result.count] = (struct GridCoordinate){.x = x_search, .y = y_search};
+                result.points[result.count] = (struct GridPoint){.x = x_search, .y = y_search};
                 result.count += 1;
             }
         }
