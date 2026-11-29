@@ -10,14 +10,17 @@
 #include <string.h>
 
 struct Vector {
-    void* data;
+    struct ArenaSlice data_slice;
     size_t size;
-    size_t capacity;
     size_t element_size;
     struct Arena* arena;
 };
 
 static constexpr size_t VECTOR_INITIAL_CAPACITY = 4;
+
+static size_t vector_capacity(const struct Vector* vector) {
+    return vector->data_slice.size / vector->element_size;
+}
 
 /**
  * Creates a new vector.
@@ -31,12 +34,11 @@ struct Vector* vector_create(const size_t element_size, struct Arena* arena) {
     struct Vector* result = ARENA_ALLOC(arena, struct Vector);
 
     // Can't use arena alloc macros as requested alignment is unknown here
-    void* data =
+    struct ArenaSlice slice =
         arena_alloc_aligned(arena, element_size * VECTOR_INITIAL_CAPACITY, alignof(max_align_t));
 
-    result->data = data;
+    result->data_slice = slice;
     result->size = 0;
-    result->capacity = VECTOR_INITIAL_CAPACITY;
     result->element_size = element_size;
     result->arena = arena;
 
@@ -49,7 +51,7 @@ void* vector_at(const struct Vector* vector, const size_t index) {
         abort();
     }
 
-    void* element_ptr = ((char*)vector->data) + (index * vector->element_size);
+    void* element_ptr = ((char*)vector->data_slice.ptr) + (index * vector->element_size);
 
     return element_ptr;
 }
@@ -64,25 +66,22 @@ void vector_append_range(struct Vector* vector, const void* elements, const size
 
     size_t required_capacity = vector->size + elements_size;
 
-    if (required_capacity > vector->capacity) {
-        size_t new_capacity = vector->capacity;
+    if (required_capacity > vector_capacity(vector)) {
+        size_t new_capacity = vector_capacity(vector);
         while (new_capacity < required_capacity) {
             new_capacity *= 2;
         }
 
-        DEBUG_PRINT("Expanding vector at %p: from %zu to %zu", (void*)vector, vector->capacity,
-                    new_capacity);
+        DEBUG_PRINT("Expanding vector at %p: from %zu to %zu", (void*)vector,
+                    vector_capacity(vector), new_capacity);
 
-        void* new_data = arena_alloc_aligned(vector->arena, new_capacity * vector->element_size,
-                                             alignof(max_align_t));
+        struct ArenaSlice new_slice = arena_realloc_aligned(vector->arena, vector->data_slice,
+                                                            new_capacity * vector->element_size);
 
-        memcpy(new_data, vector->data, vector->size * vector->element_size);
-
-        vector->capacity = new_capacity;
-        vector->data = new_data;
+        vector->data_slice = new_slice;
     }
 
-    void* dest = ((char*)vector->data) + (vector->size * vector->element_size);
+    void* dest = ((char*)vector->data_slice.ptr) + (vector->size * vector->element_size);
 
     memcpy(dest, elements, elements_size * vector->element_size);
     vector->size += elements_size;
@@ -90,7 +89,7 @@ void vector_append_range(struct Vector* vector, const void* elements, const size
 
 size_t vector_size(const struct Vector* vector) { return vector->size; }
 
-void* vector_data(struct Vector* vector) { return vector->data; }
+void* vector_data(struct Vector* vector) { return vector->data_slice.ptr; }
 
 /**
  * Remove an element from the end of the vector.
@@ -136,5 +135,5 @@ void vector_remove_at(struct Vector* vector, const size_t index) {
 }
 
 void vector_sort(struct Vector* vector, int (*comparer)(const void*, const void*)) {
-    qsort(vector->data, vector->size, vector->element_size, comparer);
+    qsort(vector->data_slice.ptr, vector->size, vector->element_size, comparer);
 }

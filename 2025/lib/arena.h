@@ -5,9 +5,22 @@
 
 struct Arena;
 
+/**
+ * A block of memory handed out by an arena, carrying the size and alignment it was allocated with
+ * so that it can later be passed to arena_realloc_aligned.
+ */
+struct ArenaSlice {
+    void* ptr;
+    size_t size;
+    size_t align;
+};
+
 struct Arena* arena_create(size_t capacity);
 
-void* arena_alloc_aligned(struct Arena* arena, size_t amount, size_t align);
+struct ArenaSlice arena_alloc_aligned(struct Arena* arena, size_t size, size_t align);
+
+struct ArenaSlice arena_realloc_aligned(struct Arena* arena, struct ArenaSlice old_slice,
+                                        size_t new_size);
 
 void arena_reset(struct Arena* arena);
 
@@ -19,7 +32,7 @@ void arena_free(struct Arena* arena);
  * @param T The type to allocate for.
  * @return A pointer to the allocated type.
  */
-#define ARENA_ALLOC(a, T) ((T*)arena_alloc_aligned((a), sizeof(T), alignof(T)))
+#define ARENA_ALLOC(a, T) ((T*)arena_alloc_aligned((a), sizeof(T), alignof(T)).ptr)
 
 /**
  * Perform an array allocation using an arena.
@@ -28,6 +41,6 @@ void arena_free(struct Arena* arena);
  * @param n The number of instances of T to allocate space for.
  * @return A pointer to the allocated array.
  */
-#define ARENA_ALLOC_N(a, T, n) ((T*)arena_alloc_aligned((a), sizeof(T) * (n), alignof(T)))
+#define ARENA_ALLOC_N(a, T, n) ((T*)arena_alloc_aligned((a), sizeof(T) * (n), alignof(T)).ptr)
 
 #endif // AOC2025_LIB_ARENA_H

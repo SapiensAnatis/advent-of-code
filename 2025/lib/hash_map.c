@@ -29,9 +29,10 @@ static struct HashMapBucket* hash_map_get_bucket(const struct HashMap* hash_map,
 static struct HashMapEntry hash_map_create_new_entry(const struct HashMap* hash_map,
                                                      const void* key, const void* value) {
     struct HashMapEntry new_entry;
-    new_entry.key = arena_alloc_aligned(hash_map->arena, hash_map->key_size, alignof(max_align_t));
+    new_entry.key =
+        arena_alloc_aligned(hash_map->arena, hash_map->key_size, alignof(max_align_t)).ptr;
     new_entry.value =
-        arena_alloc_aligned(hash_map->arena, hash_map->value_size, alignof(max_align_t));
+        arena_alloc_aligned(hash_map->arena, hash_map->value_size, alignof(max_align_t)).ptr;
 
     if (new_entry.key == nullptr || new_entry.value == nullptr) {
         FATAL_ERROR("Failed to allocate hash map entry key and value");

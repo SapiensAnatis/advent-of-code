@@ -1,10 +1,13 @@
 #include "lib/arena.h"
 
-#include "lib/fatal_error.h"
 #include "lib/debug.h"
+#include "lib/fatal_error.h"
 
 #include <assert.h>
+#include <stddef.h>
+#include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 
 struct Arena {
     void* buffer;
@@ -45,10 +48,12 @@ struct Arena* arena_create(size_t capacity) {
  * @param arena The arena to use.
  * @param size The amount to allocate.
  * @param align The desired alignment of the allocated buffer.
- * @return A pointer to a buffer that is sized and aligned according to the arguments.
+ * @return A slice whose buffer is sized and aligned according to the arguments.
  */
-void* arena_alloc_aligned(struct Arena* arena, size_t size, size_t align) {
+struct ArenaSlice arena_alloc_aligned(struct Arena* arena, size_t size, size_t align) {
     assert(arena != nullptr);
+    assert(size > 0);
+    assert(align > 0);
 
     bool is_align_power_of_two = align > 0 && ((align & (align - 1)) == 0);
     if (!is_align_power_of_two) {
@@ -84,11 +89,106 @@ void* arena_alloc_aligned(struct Arena* arena, size_t size, size_t align) {
         FATAL_ERROR("arena failed to allocate: capacity reached");
     }
 
-    DEBUG_PRINT("Handing out memory of size %zu and alignment %zu at offset %zu", size, align, alloc_start);
+    DEBUG_PRINT("Handing out memory of size %zu and alignment %zu at offset %zu", size, align,
+                alloc_start);
     DEBUG_PRINT("Current arena offset: %zu / %zu", new_arena_offset, arena->capacity);
 
     arena->offset = new_arena_offset;
-    return (char*)arena->buffer + alloc_start;
+
+    const struct ArenaSlice result = {
+        .ptr = (char*)arena->buffer + alloc_start,
+        .size = size,
+        .align = align,
+    };
+    return result;
+}
+
+/**
+ * @brief Checks whether a slice lies entirely within the part of the arena that has been handed
+ * out, and is aligned as it claims to be.
+ * @param arena The arena that the slice supposedly came from.
+ * @param slice The slice to check.
+ * @return True if the slice could have been allocated from this arena, false otherwise.
+ * @note This can't prove the slice is genuine, e.g. a slice with a forged size that still fits
+ * inside the arena will pass.
+ */
+[[maybe_unused]] static bool arena_contains_slice(const struct Arena* arena,
+                                                  const struct ArenaSlice slice) {
+    // Compare as integers: relational comparison of pointers into different objects is UB
+    const uintptr_t used_start = (uintptr_t)arena->buffer;
+    const uintptr_t used_end = used_start + arena->offset;
+    const uintptr_t slice_start = (uintptr_t)slice.ptr;
+
+    if (slice_start < used_start || slice_start > used_end) {
+        return false;
+    }
+
+    // Written as a subtraction so that a huge slice.size can't overflow the check
+    if (slice.size > used_end - slice_start) {
+        return false;
+    }
+
+    return slice.align > 0 && slice_start % slice.align == 0;
+}
+
+/**
+ * @brief Resizes a segment previously allocated from the arena, preserving its contents.
+ * If the segment is the most recent allocation from the arena, it is resized in place. Otherwise,
+ * a new segment is allocated and the contents are copied into it, and the old segment's memory is
+ * not reclaimed until the arena is reset.
+ * @param arena The arena that the segment was allocated from.
+ * @param old_slice The slice to resize, as returned by arena_alloc_aligned or
+ * arena_realloc_aligned. It must not be used after this call.
+ * @param new_size The desired size of the segment.
+ * @return A slice with a size of _at least_ new_size, with the same alignment as old_slice. Its
+ * pointer may or may not equal old_slice's pointer.
+ */
+struct ArenaSlice arena_realloc_aligned(struct Arena* arena, struct ArenaSlice old_slice,
+                                        size_t new_size) {
+    assert(arena != nullptr);
+    assert(old_slice.ptr != nullptr);
+    assert(arena_contains_slice(arena, old_slice) &&
+           "old_slice does not appear to belong to provided arena");
+    assert(new_size > 0);
+
+    if (old_slice.size >= new_size) {
+        // Do nothing and just waste some arena space for the sake of laziness
+        // We need to special-case this to avoid memcpy at the end writing outside of the bounds of
+        // a new smaller slice
+        return old_slice;
+    }
+    const size_t old_slice_offset = (char*)old_slice.ptr - (char*)arena->buffer;
+    const bool was_last_slice = (old_slice_offset + old_slice.size) == arena->offset;
+
+    if (was_last_slice) {
+        // Fast path: no new allocations have happened since we handed out that slice
+        DEBUG_PRINT("Fast path realloc possible: growing size from %zu to %zu", old_slice.size,
+                    new_size);
+
+        const size_t slice_start = arena->offset - old_slice.size;
+        const size_t new_arena_offset = slice_start + new_size;
+
+        if (new_arena_offset < slice_start) {
+            FATAL_ERROR("arena failed to allocate: offset overflow detected");
+        }
+
+        if (new_arena_offset > arena->capacity) {
+            FATAL_ERROR("arena failed to allocate: capacity reached");
+        }
+
+        arena->offset = new_arena_offset;
+
+        const struct ArenaSlice result = {
+            .ptr = old_slice.ptr,
+            .size = new_size,
+            .align = old_slice.align,
+        };
+        return result;
+    }
+
+    struct ArenaSlice res = arena_alloc_aligned(arena, new_size, old_slice.align);
+    memcpy(res.ptr, old_slice.ptr, old_slice.size);
+    return res;
 }
 
 /**
