@@ -126,7 +126,7 @@ struct BoxConnectionContext {
     uint32_t last_connected_x_coords[2];
 };
 
-static bool maybe_connect_boxes(struct JunctionBoxPair* pair,
+static void maybe_connect_boxes(struct JunctionBoxPair* pair,
                                 struct JunctionBoxVector box_positions,
                                 struct BoxConnectionContext* ctx) {
     const uint32_t next_circuit_no = ++ctx->circuit_no_counter;
@@ -193,8 +193,6 @@ static bool maybe_connect_boxes(struct JunctionBoxPair* pair,
         ctx->last_connected_x_coords[0] = pair->box_1->x;
         ctx->last_connected_x_coords[1] = pair->box_2->x;
     }
-
-    return made_connection;
 }
 
 uint32_t day08_part1(FILE* file, bool example, struct Arena* arena) {
