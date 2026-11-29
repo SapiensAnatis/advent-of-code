@@ -22,7 +22,11 @@ void debug_print(const char* file, int line, const char* fmt, ...) AOC2025_LIB_P
         debug_print(__FILE__, __LINE__, fmt __VA_OPT__(, ) __VA_ARGS__);                           \
     } while (0)
 #else
-#define DEBUG_PRINT(fmt, ...) // Do nothing
-#endif                        // DEBUG_PRINT_ENABLED
+#define DEBUG_PRINT(fmt, ...)                                                                      \
+    if (0) {                                                                                       \
+        /* Still evaluate args to ensure DEBUG_PRINT statements compile */                         \
+        debug_print(__FILE__, __LINE__, fmt __VA_OPT__(, ) __VA_ARGS__);                           \
+    }
+#endif // DEBUG_PRINT_ENABLED
 
 #endif // AOC2025_LIB_DEBUG_H
