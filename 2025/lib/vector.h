@@ -2,6 +2,7 @@
 #define AOC2025_LIB_VECTOR_H
 
 #include "lib/arena.h"
+#include "lib/ptr_cast.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -31,14 +32,6 @@ void vector_remove_at(struct Vector* vector, size_t index);
 
 void vector_sort(struct Vector* vector, int (*comparer)(const void*, const void*));
 
-// This header is also compiled as C++ by the tests, where void* doesn't implicitly convert and
-// C-style casts are flagged by clang-tidy
-#ifdef __cplusplus
-#define VECTOR_PTR_CAST(T, p) static_cast<T>(p)
-#else
-#define VECTOR_PTR_CAST(T, p) ((T)(p))
-#endif
-
 /**
  * Declare a type-safe wrapper around struct Vector for elements of type T.
  * Generates struct NameVector and Name_vector_* functions mirroring the vector_* API.
@@ -56,7 +49,7 @@ void vector_sort(struct Vector* vector, int (*comparer)(const void*, const void*
     }                                                                                              \
                                                                                                    \
     [[maybe_unused]] static inline T* Name##_vector_at(struct Name##Vector vector, size_t index) { \
-        return VECTOR_PTR_CAST(T*, vector_at(vector.inner, index));                                \
+        return AOC_PTR_CAST(T*, vector_at(vector.inner, index));                                   \
     }                                                                                              \
                                                                                                    \
     [[maybe_unused]] static inline void Name##_vector_append(struct Name##Vector vector,           \
@@ -74,7 +67,7 @@ void vector_sort(struct Vector* vector, int (*comparer)(const void*, const void*
     }                                                                                              \
                                                                                                    \
     [[maybe_unused]] static inline T* Name##_vector_data(struct Name##Vector vector) {             \
-        return VECTOR_PTR_CAST(T*, vector_data(vector.inner));                                     \
+        return AOC_PTR_CAST(T*, vector_data(vector.inner));                                        \
     }                                                                                              \
                                                                                                    \
     [[maybe_unused]] static inline void Name##_vector_pop(struct Name##Vector vector,              \
@@ -83,11 +76,11 @@ void vector_sort(struct Vector* vector, int (*comparer)(const void*, const void*
     }                                                                                              \
                                                                                                    \
     [[maybe_unused]] static inline T* Name##_vector_front(struct Name##Vector vector) {            \
-        return VECTOR_PTR_CAST(T*, vector_front(vector.inner));                                    \
+        return AOC_PTR_CAST(T*, vector_front(vector.inner));                                       \
     }                                                                                              \
                                                                                                    \
     [[maybe_unused]] static inline T* Name##_vector_back(struct Name##Vector vector) {             \
-        return VECTOR_PTR_CAST(T*, vector_back(vector.inner));                                     \
+        return AOC_PTR_CAST(T*, vector_back(vector.inner));                                        \
     }                                                                                              \
                                                                                                    \
     [[maybe_unused]] static inline void Name##_vector_remove_at(struct Name##Vector vector,        \

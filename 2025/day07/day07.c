@@ -13,6 +13,9 @@
 #include <stdint.h>
 #include <stdio.h>
 
+DECLARE_HASH_SET(GridCoord, grid_coord, hash_ptrdiff_t, equal_ptrdiff_t)
+DECLARE_HASH_MAP(GridCoordToUint64, grid_coord, uint64_t, hash_ptrdiff_t, equal_ptrdiff_t)
+
 static grid_coord get_initial_beam_pos(const struct Grid* grid) {
     for (grid_coord x = 0; x < grid->size_x; x++) {
         if (grid_get_square(grid, x, 0) == 'S') {
@@ -32,11 +35,10 @@ int64_t day07_part1(FILE* file, struct Arena* arena) {
     // from the set. It is important to use a set as it is possible for two splits to dump into
     // the same square.
 
-    struct HashSet x_with_beam =
-        hash_set_create(sizeof(grid_coord), hash_ptrdiff_t, equal_ptrdiff_t, arena);
+    struct GridCoordHashSet x_with_beam = GridCoord_hash_set_create(arena);
 
     const grid_coord initial_beam_pos = get_initial_beam_pos(grid);
-    hash_set_try_add(&x_with_beam, &initial_beam_pos);
+    GridCoord_hash_set_try_add(&x_with_beam, &initial_beam_pos);
 
     int64_t split_count = 0;
 
@@ -47,10 +49,10 @@ int64_t day07_part1(FILE* file, struct Arena* arena) {
         size_t split_positions_idx = 0;
         grid_coord split_positions[256];
 
-        struct HashSetIterator iter = hash_set_iterator_create(&x_with_beam);
+        struct GridCoordHashSetIterator iter = GridCoord_hash_set_iterator_create(&x_with_beam);
 
         do {
-            const grid_coord x = *(grid_coord*)iter.current_value;
+            const grid_coord x = *iter.current_value;
             const char square = grid_get_square(grid, x, y);
 
             if (square == '^') {
@@ -61,13 +63,13 @@ int64_t day07_part1(FILE* file, struct Arena* arena) {
                 split_positions_idx += 1;
                 assert(split_positions_idx < 256);
             }
-        } while (hash_set_iterator_move_next(&iter));
+        } while (GridCoord_hash_set_iterator_move_next(&iter));
 
         for (size_t i = 0; i < split_positions_idx; i++) {
             grid_coord x = split_positions[i];
 
             // Remove this co-ordinate and replace it with left and right
-            hash_set_try_remove(&x_with_beam, &x);
+            GridCoord_hash_set_try_remove(&x_with_beam, &x);
 
             const grid_coord new_beam_pos_1 = x - 1;
             const grid_coord new_beam_pos_2 = x + 1;
@@ -77,8 +79,8 @@ int64_t day07_part1(FILE* file, struct Arena* arena) {
             assert(new_beam_pos_1 >= 0 && new_beam_pos_1 < grid->size_x);
             assert(new_beam_pos_2 >= 0 && new_beam_pos_2 < grid->size_x);
 
-            hash_set_try_add(&x_with_beam, &new_beam_pos_1);
-            hash_set_try_add(&x_with_beam, &new_beam_pos_2);
+            GridCoord_hash_set_try_add(&x_with_beam, &new_beam_pos_1);
+            GridCoord_hash_set_try_add(&x_with_beam, &new_beam_pos_2);
         }
     }
 
@@ -92,12 +94,11 @@ uint64_t day07_part2(FILE* file, struct Arena* arena) {
     // (x position, number of beams). Then each splitter creates 1 new timeline. We can't store
     // the positions directly as that will require too much space, so we group them in a hash map
 
-    struct HashMap x_position_map =
-        hash_map_create(sizeof(grid_coord), sizeof(uint64_t), hash_ptrdiff_t, equal_ptrdiff_t, arena);
+    struct GridCoordToUint64HashMap x_position_map = GridCoordToUint64_hash_map_create(arena);
 
     const grid_coord initial_beam_pos = get_initial_beam_pos(grid);
     const uint64_t initial_beam_count = 1;
-    hash_map_try_add(&x_position_map, &initial_beam_pos, &initial_beam_count);
+    GridCoordToUint64_hash_map_try_add(&x_position_map, &initial_beam_pos, &initial_beam_count);
 
     for (grid_coord y = 2; y < grid->size_y; y++) { // splitters start at y = 2
         // Same deal from part 1, need to apply the splits after the analysis pass
@@ -106,15 +107,16 @@ uint64_t day07_part2(FILE* file, struct Arena* arena) {
 
         DEBUG_PRINT("Processing Y = %td / %td ", y, grid->size_y);
 
-        struct HashMapIterator hash_map_iterator = hash_map_iterator_create(&x_position_map);
+        struct GridCoordToUint64HashMapIterator hash_map_iterator =
+            GridCoordToUint64_hash_map_iterator_create(&x_position_map);
 
         do {
-            const grid_coord x = *(grid_coord*)hash_map_iterator.current_key;
+            const grid_coord x = *hash_map_iterator.current_key;
             if (grid_get_square(grid, x, y) == '^') {
                 split_positions[split_positions_idx] = x;
                 split_positions_idx += 1;
             }
-        } while (hash_map_iterator_move_next(&hash_map_iterator));
+        } while (GridCoordToUint64_hash_map_iterator_move_next(&hash_map_iterator));
 
         for (size_t i = 0; i < split_positions_idx; i++) {
             grid_coord x = split_positions[i];
@@ -126,13 +128,13 @@ uint64_t day07_part2(FILE* file, struct Arena* arena) {
             assert(new_beam_pos_1 >= 0 && new_beam_pos_1 < grid->size_x);
             assert(new_beam_pos_2 >= 0 && new_beam_pos_2 < grid->size_x);
 
-            uint64_t* x_value_ptr = hash_map_get_value_ptr(&x_position_map, &x);
+            uint64_t* x_value_ptr = GridCoordToUint64_hash_map_get_value_ptr(&x_position_map, &x);
             assert(x_value_ptr != nullptr); // it should have been yielded from the iterator
 
-            uint64_t* new_x_1_value_ptr =
-                hash_map_get_value_ptr_or_add_default(&x_position_map, &new_beam_pos_1);
-            uint64_t* new_x_2_value_ptr =
-                hash_map_get_value_ptr_or_add_default(&x_position_map, &new_beam_pos_2);
+            uint64_t* new_x_1_value_ptr = GridCoordToUint64_hash_map_get_value_ptr_or_add_default(
+                &x_position_map, &new_beam_pos_1);
+            uint64_t* new_x_2_value_ptr = GridCoordToUint64_hash_map_get_value_ptr_or_add_default(
+                &x_position_map, &new_beam_pos_2);
 
             // Each beam now continues in the left and right - effect is multiplied by the
             // number of beams
@@ -144,13 +146,14 @@ uint64_t day07_part2(FILE* file, struct Arena* arena) {
     }
 
     // The number of timelines is the sum of hash map values
-    struct HashMapIterator hash_map_iterator = hash_map_iterator_create(&x_position_map);
+    struct GridCoordToUint64HashMapIterator hash_map_iterator =
+        GridCoordToUint64_hash_map_iterator_create(&x_position_map);
 
     uint64_t result = 0;
 
     do {
-        result += *(uint64_t*)hash_map_iterator.current_value;
-    } while (hash_map_iterator_move_next(&hash_map_iterator));
+        result += *hash_map_iterator.current_value;
+    } while (GridCoordToUint64_hash_map_iterator_move_next(&hash_map_iterator));
 
     return result;
 }
