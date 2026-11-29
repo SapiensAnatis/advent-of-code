@@ -16,17 +16,22 @@
 
 void debug_print(const char* file, int line, const char* fmt, ...) AOC2025_LIB_PRINTF_FORMAT(3, 4);
 
+// We're using a constant rather than #defining the macro to nothing, as this allows for calls to be
+// checked to be valid even when debug printing is disabled. The compiler is able to remove the call
+// before emitting the assembly anyway, so both approaches should produce identical codegen.
+
+constexpr bool AOC2025_DEBUG_PRINT_ENABLED =
 #ifdef DEBUG_PRINT_ENABLED
+    true;
+#else
+    false;
+#endif
+
 #define DEBUG_PRINT(fmt, ...)                                                                      \
     do {                                                                                           \
-        debug_print(__FILE__, __LINE__, fmt __VA_OPT__(, ) __VA_ARGS__);                           \
+        if (AOC2025_DEBUG_PRINT_ENABLED) {                                                         \
+            debug_print(__FILE__, __LINE__, fmt __VA_OPT__(, ) __VA_ARGS__);                       \
+        }                                                                                          \
     } while (0)
-#else
-#define DEBUG_PRINT(fmt, ...)                                                                      \
-    if (0) {                                                                                       \
-        /* Still evaluate args to ensure DEBUG_PRINT statements compile */                         \
-        debug_print(__FILE__, __LINE__, fmt __VA_OPT__(, ) __VA_ARGS__);                           \
-    }
-#endif // DEBUG_PRINT_ENABLED
 
 #endif // AOC2025_LIB_DEBUG_H

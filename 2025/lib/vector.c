@@ -95,7 +95,6 @@ void* vector_data(struct Vector* vector) { return vector->data_slice.ptr; }
  * Remove an element from the end of the vector.
  * @param vector The vector to remove from.
  * @param out_value The value to write to. Can be nullptr if you don't care what value was popped.
- * @return A reference to the removed element.
  */
 void vector_pop(struct Vector* vector, void* out_value) {
     if (vector->size == 0) {
@@ -108,11 +107,6 @@ void vector_pop(struct Vector* vector, void* out_value) {
     if (out_value != nullptr) {
         memcpy(out_value, element, vector->element_size);
     }
-
-    // Do NOT do this as we no longer own the value
-    // if (vector->deleter) {
-    //     (*vector->deleter)(element);
-    // }
 }
 
 void* vector_front(struct Vector* vector) { return vector_at(vector, 0); }
