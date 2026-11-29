@@ -104,6 +104,21 @@ struct ArenaSlice arena_alloc_aligned(struct Arena* arena, size_t size, size_t a
 }
 
 /**
+ * @brief Allocates a new zero-initialised segment from the arena with the specified size and
+ * alignment.
+ * @param arena The arena to use.
+ * @param size The amount to allocate.
+ * @param align The desired alignment of the allocated buffer.
+ * @return A slice whose buffer is sized and aligned according to the arguments, with all bytes set
+ * to zero.
+ */
+struct ArenaSlice arena_alloc_aligned_zeroed(struct Arena* arena, size_t size, size_t align) {
+    const struct ArenaSlice slice = arena_alloc_aligned(arena, size, align);
+    memset(slice.ptr, 0, slice.size);
+    return slice;
+}
+
+/**
  * @brief Checks whether a slice lies entirely within the part of the arena that has been handed
  * out, and is aligned as it claims to be.
  * @param arena The arena that the slice supposedly came from.

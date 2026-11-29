@@ -34,10 +34,6 @@ static struct HashMapEntry hash_map_create_new_entry(const struct HashMap* hash_
     new_entry.value =
         arena_alloc_aligned(hash_map->arena, hash_map->value_size, alignof(max_align_t)).ptr;
 
-    if (new_entry.key == nullptr || new_entry.value == nullptr) {
-        FATAL_ERROR("Failed to allocate hash map entry key and value");
-    }
-
     memcpy(new_entry.key, key, hash_map->key_size);
 
     if (value != nullptr) {
@@ -100,12 +96,10 @@ static void hash_map_resize_if_needed(struct HashMap* hash_map) {
  */
 struct HashMap hash_map_create(const size_t key_size, const size_t value_size, const HashFn hash_fn,
                                const EqualFn equal_fn, struct Arena* arena) {
-    struct HashMapBucket* hash_map_buckets =
-        ARENA_ALLOC_N(arena, struct HashMapBucket, INITIAL_BUCKETS_SIZE);
-
     // n.b. MUST zero, as we often access new buckets and check if the vector is a nullptr, for lazy
     // creation, but this is UB if we do not zero the bucket array
-    memset(hash_map_buckets, 0, sizeof(struct HashMapBucket) * INITIAL_BUCKETS_SIZE);
+    struct HashMapBucket* hash_map_buckets =
+        ARENA_ALLOC_N_ZEROED(arena, struct HashMapBucket, INITIAL_BUCKETS_SIZE);
 
     const struct HashMap hash_map = {
         .buckets = hash_map_buckets,
@@ -252,8 +246,7 @@ void hash_map_ensure_capacity(struct HashMap* hash_map, const size_t capacity) {
     }
 
     struct HashMapBucket* new_buckets =
-        ARENA_ALLOC_N(hash_map->arena, struct HashMapBucket, new_buckets_len);
-    memset(new_buckets, 0, sizeof(struct HashMapBucket) * new_buckets_len);
+        ARENA_ALLOC_N_ZEROED(hash_map->arena, struct HashMapBucket, new_buckets_len);
 
     hash_map->total_values_count = 0;
 

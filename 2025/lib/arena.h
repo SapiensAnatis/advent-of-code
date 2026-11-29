@@ -19,6 +19,8 @@ struct Arena* arena_create(size_t capacity);
 
 struct ArenaSlice arena_alloc_aligned(struct Arena* arena, size_t size, size_t align);
 
+struct ArenaSlice arena_alloc_aligned_zeroed(struct Arena* arena, size_t size, size_t align);
+
 struct ArenaSlice arena_realloc_aligned(struct Arena* arena, struct ArenaSlice old_slice,
                                         size_t new_size);
 
@@ -42,5 +44,15 @@ void arena_free(struct Arena* arena);
  * @return A pointer to the allocated array.
  */
 #define ARENA_ALLOC_N(a, T, n) ((T*)arena_alloc_aligned((a), sizeof(T) * (n), alignof(T)).ptr)
+
+/**
+ * Perform a zero-initialised array allocation using an arena, analogous to calloc.
+ * @param a The arena to use.
+ * @param T The type to allocate for.
+ * @param n The number of instances of T to allocate space for.
+ * @return A pointer to the allocated array, with all bytes set to zero.
+ */
+#define ARENA_ALLOC_N_ZEROED(a, T, n)                                                              \
+    ((T*)arena_alloc_aligned_zeroed((a), sizeof(T) * (n), alignof(T)).ptr)
 
 #endif // AOC2025_LIB_ARENA_H
