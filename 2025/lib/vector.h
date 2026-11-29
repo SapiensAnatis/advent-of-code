@@ -39,8 +39,16 @@ void vector_sort(struct Vector* vector, int (*comparer)(const void*, const void*
  * @param T The element type (may be multiple tokens, e.g. struct Range).
  */
 #define DECLARE_VECTOR(Name, T)                                                                    \
+    typedef T Name##VectorElement;                                                                 \
+                                                                                                   \
     struct Name##Vector {                                                                          \
         struct Vector* inner;                                                                      \
+    };                                                                                             \
+                                                                                                   \
+    /* Intended to be created via DEFINE_VECTOR_COMPARATOR, which checks the comparator */         \
+    /* against T. Not enforced: C can't stop one being built by hand. */                           \
+    struct Name##VectorComparator {                                                                \
+        int (*untyped)(const void*, const void*);                                                  \
     };                                                                                             \
                                                                                                    \
     [[maybe_unused]] static inline struct Name##Vector Name##_vector_create(struct Arena* arena) { \
@@ -89,9 +97,23 @@ void vector_sort(struct Vector* vector, int (*comparer)(const void*, const void*
     }                                                                                              \
                                                                                                    \
     [[maybe_unused]] static inline void Name##_vector_sort(                                        \
-        struct Name##Vector vector, int (*comparer)(const void*, const void*)) {                   \
-        vector_sort(vector.inner, comparer);                                                       \
+        struct Name##Vector vector, struct Name##VectorComparator comparer) {                      \
+        vector_sort(vector.inner, comparer.untyped);                                               \
     }
+
+/**
+ * Define a comparator usable with Name_vector_sort, from a type-safe comparison function.
+ * Generates fn_comparator, to be passed to Name_vector_sort.
+ * @param Name The Name previously given to DECLARE_VECTOR.
+ * @param fn A function of type int (*)(const T*, const T*), returning <0, 0 or >0 like qsort.
+ */
+#define DEFINE_VECTOR_COMPARATOR(Name, fn)                                                         \
+    [[maybe_unused]] static int fn##_untyped(const void* a, const void* b) {                       \
+        return fn(AOC_PTR_CAST(const Name##VectorElement*, a),                                     \
+                  AOC_PTR_CAST(const Name##VectorElement*, b));                                    \
+    }                                                                                              \
+                                                                                                   \
+    [[maybe_unused]] static const struct Name##VectorComparator fn##_comparator = {fn##_untyped};
 
 // Vectors of primitive types. Vectors of structs are declared alongside the struct definition.
 DECLARE_VECTOR(Char, char)

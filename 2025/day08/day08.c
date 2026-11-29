@@ -38,10 +38,8 @@ static uint64_t calc_distance_sq(const struct JunctionBox* box_1, const struct J
     return dx * dx + dy * dy + dz * dz;
 }
 
-static int compare_box_pairs(const void* a, const void* b) {
-    const struct JunctionBoxPair* box_a = a;
-    const struct JunctionBoxPair* box_b = b;
-
+static int compare_box_pairs(const struct JunctionBoxPair* box_a,
+                             const struct JunctionBoxPair* box_b) {
     if (box_a->distance_sq < box_b->distance_sq) {
         return -1;
     }
@@ -51,6 +49,8 @@ static int compare_box_pairs(const void* a, const void* b) {
 
     return 0;
 }
+
+DEFINE_VECTOR_COMPARATOR(JunctionBoxPair, compare_box_pairs)
 
 static int compare_uint32_t_desc(const void* a, const void* b) {
     const uint32_t uint_a = *(uint32_t*)a;
@@ -113,7 +113,7 @@ uint32_t day08_part1(FILE* file, bool example, struct Arena* arena) {
                 JunctionBoxPair_vector_append(box_pairs, &pair);
                 // TODO: perhaps a tree or some sort would be nice here for not requiring an
                 // explicit sort step each time
-                JunctionBoxPair_vector_sort(box_pairs, compare_box_pairs);
+                JunctionBoxPair_vector_sort(box_pairs, compare_box_pairs_comparator);
             } else {
                 const struct JunctionBoxPair* furthest_pair =
                     JunctionBoxPair_vector_back(box_pairs);
@@ -121,7 +121,7 @@ uint32_t day08_part1(FILE* file, bool example, struct Arena* arena) {
                     JunctionBoxPair_vector_pop(box_pairs, nullptr);
                     JunctionBoxPair_vector_append(box_pairs, &pair);
                     // Sort again: new pair might not belong at the end of the vector.
-                    JunctionBoxPair_vector_sort(box_pairs, compare_box_pairs);
+                    JunctionBoxPair_vector_sort(box_pairs, compare_box_pairs_comparator);
                 }
             }
         }
