@@ -80,6 +80,11 @@ bool read_line(FILE* file, char* buffer, const size_t buffer_size) {
             // We may be reading a file that doesn't end with a trailing newline - return true if we
             // have reached EOF but managed to read some stuff beforehand
             bool wrote_to_buffer = write_position != buffer;
+
+            if (wrote_to_buffer) {
+                *write_position = '\0';
+            }
+            
             return wrote_to_buffer;
         }
 

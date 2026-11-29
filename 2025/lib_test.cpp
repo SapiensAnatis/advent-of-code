@@ -14,9 +14,10 @@ extern "C" {
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <cstdlib>
 #include <cstdio>
+#include <cstdlib>
 #include <memory>
+#include <string>
 
 namespace {
 
@@ -32,7 +33,7 @@ DECLARE_HASH_SET(Int32, int32_t, hash_int32, equal_int32)
 
 TEST(FileTest, ReadLine) {
     struct FileDeleter {
-        void operator()(FILE* file) {
+        void operator()(FILE* file) const {
             fclose(file); // NOLINT(cppcoreguidelines-owning-memory)
         }
     };
@@ -40,16 +41,29 @@ TEST(FileTest, ReadLine) {
     const auto file = std::unique_ptr<FILE, FileDeleter>(tmpfile());
     ASSERT_TRUE(file);
 
-    fputs("Line 1\nLine 2\nNo trailing newline", file.get());
+    fputs("Line 1\nLine 2\n", file.get());
+
+    // Test internal buffering
+    static constexpr size_t LONG_STRING_LENGTH = 250;
+    std::string long_string(LONG_STRING_LENGTH, 'a');
+    fputs(long_string.data(), file.get());
+    fputs("\n", file.get());
+
+    fputs("No trailing newline", file.get());
     rewind(file.get());
 
     std::array<char, 255> buffer{};
+    buffer.fill('x'); // Do not grant misbehaving functions free null terminators
 
     EXPECT_TRUE(read_line(file.get(), buffer.data(), buffer.size()));
     EXPECT_STREQ(buffer.data(), "Line 1");
     EXPECT_TRUE(read_line(file.get(), buffer.data(), buffer.size()));
     EXPECT_STREQ(buffer.data(), "Line 2");
     EXPECT_TRUE(read_line(file.get(), buffer.data(), buffer.size()));
+    EXPECT_STREQ(buffer.data(), long_string.data());
+    EXPECT_TRUE(read_line(file.get(), buffer.data(), buffer.size()));
+    EXPECT_STREQ(buffer.data(), "No trailing newline");
+    EXPECT_FALSE(read_line(file.get(), buffer.data(), buffer.size()));
     EXPECT_STREQ(buffer.data(), "No trailing newline");
 }
 

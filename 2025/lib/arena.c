@@ -52,14 +52,14 @@ struct Arena* arena_create(size_t capacity) {
  */
 struct ArenaSlice arena_alloc_aligned(struct Arena* arena, size_t size, size_t align) {
     assert(arena != nullptr);
-    
-    assert(size > 0);
-    
-    assert(align > 0);
-    assert(align <= alignof(max_align_t) && "cannot arena allocate at alignment greater than underlying malloc");
 
-    bool is_align_power_of_two = align > 0 && ((align & (align - 1)) == 0);
-    assert(is_align_power_of_two); // Required for bit manipulation ~(align - 1)
+    assert(size > 0);
+
+    assert(align > 0);
+    assert(align <= alignof(max_align_t) &&
+           "cannot arena allocate at alignment greater than underlying malloc");
+    assert((align & (align - 1)) == 0 &&
+           "alignment must be power of two"); // Required for bit manipulation ~(align - 1)
 
     // Get a value that is aligned correctly but probably overshoots, e.g.
     // offset=0, align=8 -> 7
