@@ -105,7 +105,11 @@ static struct JunctionBoxPairVector pair_boxes(struct JunctionBoxVector box_posi
         uint64_t min_distance = UINT64_MAX;
         struct JunctionBox* min_distance_box = nullptr;
 
-        for (size_t j = i + 1; j < JunctionBox_vector_size(box_positions); j++) {
+        for (size_t j = 0; j < JunctionBox_vector_size(box_positions); j++) {
+            if (j == i) {
+                continue;
+            }
+
             struct JunctionBox* box_2 = JunctionBox_vector_at(box_positions, j);
             const uint64_t distance_sq = calc_distance_sq(box_1, box_2);
 
@@ -135,6 +139,7 @@ static struct JunctionBoxPairVector pair_boxes_limit(struct JunctionBoxVector bo
     struct JunctionBoxPairVector box_pairs = JunctionBoxPair_vector_create(arena);
     for (size_t i = 0; i < JunctionBox_vector_size(box_positions); i++) {
         struct JunctionBox* box_1 = JunctionBox_vector_at(box_positions, i);
+        // We only need to check the second half of the array because we will make a pair for each box and use sorting to eliminate bad ones
         for (size_t j = i + 1; j < JunctionBox_vector_size(box_positions); j++) {
             struct JunctionBox* box_2 = JunctionBox_vector_at(box_positions, j);
             const uint64_t distance_sq = calc_distance_sq(box_1, box_2);
@@ -291,10 +296,17 @@ uint64_t day08_part2(FILE* file, struct Arena* arena) {
 
     DEBUG_PRINT("Got %zu box pairs", JunctionBoxPair_vector_size(box_pairs));
 
+    for (size_t i = 0; i < JunctionBoxPair_vector_size(box_pairs); i++) {
+        struct JunctionBoxPair* pair = JunctionBoxPair_vector_at(box_pairs, i);
+
+        DEBUG_PRINT("Pair{x1=%d,y1=%d,z1=%d, x2=%d,y2=%d,z2=%d}", pair->box_1->x, pair->box_1->y,
+                    pair->box_1->z, pair->box_2->x, pair->box_2->y, pair->box_2->z);
+    }
+
     bool any_connection_made = false;
     do {
         any_connection_made = false;
-        
+
         for (size_t i = 0; i < JunctionBoxPair_vector_size(box_pairs); i++) {
             struct JunctionBoxPair* pair = JunctionBoxPair_vector_at(box_pairs, i);
             any_connection_made |= maybe_connect_boxes(pair, box_positions, &ctx);
@@ -304,5 +316,5 @@ uint64_t day08_part2(FILE* file, struct Arena* arena) {
     DEBUG_PRINT("Last connected x co-ordinates: %d and %d", ctx.last_connected_x_coords[0],
                 ctx.last_connected_x_coords[1]);
 
-    return 0;
+    return ctx.last_connected_x_coords[0] * ctx.last_connected_x_coords[1];
 }

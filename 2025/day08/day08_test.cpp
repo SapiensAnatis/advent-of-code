@@ -38,4 +38,9 @@ TEST_F(Day08Test, Part2Example) {
     ASSERT_EQ(25272, answer);
 }
 
-TEST_F(Day08Test, Part2Real) {}
+TEST_F(Day08Test, Part2Real) {
+    FILE* const real = get_real_input(8);
+
+    const uint32_t answer = day08_part2(real, arena.get());
+    printf("answer = %d\n", answer);
+}
