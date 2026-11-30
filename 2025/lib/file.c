@@ -5,6 +5,7 @@
 #include "lib/string.h"
 
 #include <assert.h>
+#include <limits.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -61,51 +62,30 @@ struct String* read_all_text(FILE* file, struct Arena* arena) {
 }
 
 bool read_line(FILE* file, char* buffer, const size_t buffer_size) {
-    char* newline_ptr = nullptr;
-    char* write_position = buffer;
-    size_t remaining_size = buffer_size;
+    assert(buffer_size < INT_MAX);
 
-    char internal_buffer[128];
-
-    do {
-        // fgets stops if a newline is found
-        const char* fgets_result = fgets(internal_buffer, sizeof(internal_buffer), file);
-        if (fgets_result == nullptr) {
-            // Read error or EOF
-            if (ferror(file)) {
-                perror("read_line");
-                abort();
-            }
-
-            // We may be reading a file that doesn't end with a trailing newline - return true if we
-            // have reached EOF but managed to read some stuff beforehand
-            bool wrote_to_buffer = write_position != buffer;
-
-            if (wrote_to_buffer) {
-                if (remaining_size > 0) {
-                *write_position = '\0';
-                } else {
-                    FATAL_ERROR("buffer too small to contain line");
-                }
-            }
-            
-            return wrote_to_buffer;
+    // fgets stops if a newline is found
+    const char* fgets_result = fgets(buffer, (int)buffer_size, file);
+    if (fgets_result == nullptr) {
+        // Read error or EOF
+        if (ferror(file)) {
+            perror("read_line");
+            abort();
         }
+        return false;
+    }
 
-        newline_ptr = strstr(internal_buffer, "\n");
-        const size_t read_size = strlen(internal_buffer);
-        if (newline_ptr) {
-            *newline_ptr = '\0'; // Don't include newline in returned string
-        }
+    const size_t length = strlen(buffer);
+    if (length > 0 && buffer[length - 1] == '\n') {
+        buffer[length - 1] = '\0'; // Don't include newline in returned string
+        return true;
+    }
 
-        if (read_size > remaining_size) {
-            FATAL_ERROR("buffer too small to contain line");
-        }
+    const int next = fgetc(file);
+    if (next == EOF || next == '\n') {
+        // Last line of file that doesn't end in a newline, or buffer was exact same length as line
+        return true;
+    }
 
-        memcpy(write_position, internal_buffer, read_size);
-        write_position += read_size;
-        remaining_size -= read_size;
-    } while (newline_ptr == nullptr);
-
-    return true;
+    FATAL_ERROR("provided buffer too small to contain line");
 }
