@@ -1,4 +1,3 @@
-extern "C" {
 #include "lib/file.h"
 #include "lib/hash_fns.h"
 #include "lib/hash_map.h"
@@ -6,7 +5,6 @@ extern "C" {
 #include "lib/string.h"
 #include "lib/string_split.h"
 #include "lib/string_view.h"
-}
 
 #include "test_utils.hpp"
 #include "gtest/gtest.h"

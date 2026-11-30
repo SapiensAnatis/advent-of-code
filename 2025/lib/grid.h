@@ -10,6 +10,10 @@
 
 #include <stdint.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 typedef ptrdiff_t grid_coord;
 
 struct Grid {
@@ -55,5 +59,9 @@ bool equal_grid_point(const struct GridPoint* point1, const struct GridPoint* po
 
 struct GridAdjacentPoints grid_get_adjacent_points(const struct Grid* grid, grid_coord x,
                                                    grid_coord y);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif // AOC2025_LIB_GRID_H

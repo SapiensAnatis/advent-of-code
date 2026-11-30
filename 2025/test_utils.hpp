@@ -1,9 +1,7 @@
 #ifndef AOC2025_TEST_UTILS_H
 #define AOC2025_TEST_UTILS_H
 
-extern "C" {
 #include "lib/arena.h"
-}
 
 #include <gtest/gtest.h>
 #include <memory>

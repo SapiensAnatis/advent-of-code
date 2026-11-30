@@ -8,6 +8,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 typedef size_t (*HashFn)(const void*);
 typedef bool (*EqualFn)(const void*, const void*);
 
@@ -21,5 +25,9 @@ bool equal_int32(const int32_t* value1, const int32_t* value2);
 
 size_t hash_ptrdiff_t(const ptrdiff_t* value);
 bool equal_ptrdiff_t(const ptrdiff_t* value1, const ptrdiff_t* value2);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif // AOC2025_LIB_HASH_FNS_H

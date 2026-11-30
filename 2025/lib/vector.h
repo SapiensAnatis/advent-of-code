@@ -7,6 +7,10 @@
 #include <stdint.h>
 #include <stdlib.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 struct Vector;
 
 struct Vector* vector_create(size_t element_size, struct Arena* arena);
@@ -122,5 +126,9 @@ DECLARE_VECTOR(char, char)
 DECLARE_VECTOR(int32, int32_t)
 DECLARE_VECTOR(int64, int64_t)
 DECLARE_VECTOR(size, size_t)
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif // AOC2025_LIB_VECTOR_H

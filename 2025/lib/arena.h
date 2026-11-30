@@ -3,6 +3,10 @@
 
 #include <stddef.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 struct Arena;
 
 /**
@@ -54,5 +58,9 @@ void arena_free(struct Arena* arena);
  */
 #define ARENA_ALLOC_N_ZEROED(a, T, n)                                                              \
     ((T*)arena_alloc_aligned_zeroed((a), sizeof(T) * (n), alignof(T)).ptr)
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif // AOC2025_LIB_ARENA_H

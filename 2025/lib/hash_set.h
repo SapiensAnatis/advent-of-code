@@ -9,6 +9,10 @@
 #include "lib/hash_fns.h"
 #include "lib/hash_map.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /*
  * A hash set is essentially just wrapper over a hash map, where we re-use the hashing properties
  * applied to hash map keys to store hash set values, but store dummy data in the hash map values.
@@ -122,5 +126,9 @@ bool hash_set_iterator_move_next(struct HashSetIterator* iter);
         iter->current_value = (const T*)iter->inner.current_value;                                 \
         return true;                                                                               \
     }
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif // AOC2025_LIB_HASH_SET_H

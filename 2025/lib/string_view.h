@@ -2,13 +2,17 @@
 // Created by jay on 06/03/2026.
 //
 
-#ifndef AOC2025_STRING_VIEW_H
-#define AOC2025_STRING_VIEW_H
+#ifndef AOC2025_LIB_STRING_VIEW_H
+#define AOC2025_LIB_STRING_VIEW_H
 
 #include "lib/arena.h"
 
 #include <stddef.h>
 #include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 struct StringView {
     const char* data;
@@ -25,4 +29,8 @@ bool string_view_try_parse_int64(const struct StringView* view, int64_t* out_res
 
 bool string_view_try_parse_uint32(const struct StringView* view, uint32_t* out_result);
 
-#endif // AOC2025_STRING_VIEW_H
+#ifdef __cplusplus
+}
+#endif
+
+#endif // AOC2025_LIB_STRING_VIEW_H

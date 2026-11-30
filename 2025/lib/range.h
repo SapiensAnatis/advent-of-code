@@ -9,6 +9,10 @@
 
 #include <stdint.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /**
  * Represents a numeric range. Start and end are inclusive.
  */
@@ -25,5 +29,9 @@ bool range_try_merge(const struct Range* first, const struct Range* second,
                      struct Range* out_merged);
 
 void range_debug_print(const struct Range* range);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif // AOC2025_LIB_RANGE_H

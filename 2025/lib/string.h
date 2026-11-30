@@ -7,6 +7,10 @@
 
 #include <stddef.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 struct String {
     Vector(char) char_buffer;
     struct Arena* arena;
@@ -25,5 +29,9 @@ size_t string_length(const struct String* string);
 void string_trim_end(struct String* string, char target);
 
 struct StringView string_to_string_view(struct String* string);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif // AOC2025_LIB_STRING_H

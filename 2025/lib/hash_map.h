@@ -9,6 +9,10 @@
 #include "lib/hash_fns.h"
 #include "lib/vector.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 struct HashMapEntry {
     void* key;
     void* value;
@@ -162,5 +166,9 @@ bool hash_map_iterator_move_next(struct HashMapIterator* iter);
         iter->current_value = (V*)iter->inner.current_value;                                       \
         return true;                                                                               \
     }
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif // AOC2025_LIB_HASH_MAP_H

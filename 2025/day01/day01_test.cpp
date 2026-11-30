@@ -1,9 +1,7 @@
-extern "C" {
 #include "day01/day01.h"
 #include "lib/file.h"
-}
-
 #include "test_utils.hpp"
+
 #include "gtest/gtest.h"
 
 #include <cstdint>

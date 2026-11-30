@@ -7,6 +7,10 @@
 // Define this in CMakePresets.json
 // #define DEBUG_PRINT_ENABLED 1
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #ifdef __GNUC__
 #define AOC2025_LIB_PRINTF_FORMAT(fmt_idx, args_idx)                                               \
     __attribute__((format(printf, fmt_idx, args_idx)))
@@ -33,5 +37,9 @@ constexpr bool AOC2025_DEBUG_PRINT_ENABLED =
             debug_print(__FILE__, __LINE__, fmt __VA_OPT__(, ) __VA_ARGS__);                       \
         }                                                                                          \
     } while (0)
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif // AOC2025_LIB_DEBUG_H
