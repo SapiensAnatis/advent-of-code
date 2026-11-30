@@ -55,6 +55,14 @@ if [ ! -f "$h_file_name" ]; then
 #include <stdint.h>
 #include <stdio.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifdef __cplusplus
+}
+#endif
+
 #endif // ${include_guard}
 EOF
 fi
@@ -63,13 +71,11 @@ test_file_name="./${day_name}/${day_name}_test.cpp"
 if [ ! -f "$test_file_name" ]; then
   test_class="${day_name^}Test"
   tee "$test_file_name" <<EOF > /dev/null
-extern "C" {
 #include "${day_name}/${day_name}.h"
 #include "lib/file.h"
-}
-
-#include "gtest/gtest.h"
 #include "test_utils.hpp"
+
+#include <gtest/gtest.h>
 
 #include <cstdint>
 #include <cstdio>
