@@ -82,7 +82,11 @@ bool read_line(FILE* file, char* buffer, const size_t buffer_size) {
             bool wrote_to_buffer = write_position != buffer;
 
             if (wrote_to_buffer) {
+                if (remaining_size > 0) {
                 *write_position = '\0';
+                } else {
+                    FATAL_ERROR("buffer too small to contain line");
+                }
             }
             
             return wrote_to_buffer;
