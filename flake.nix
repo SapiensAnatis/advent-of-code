@@ -1,5 +1,5 @@
 {
-  description = "Pico development shell";
+  description = "AoC development shell";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -13,18 +13,32 @@
           inherit system;
           config.allowUnfree = true;
         };
+        dotnet = pkgs.dotnet-sdk;
       in
       {
         devShells.default = pkgs.mkShell {
-          hardeningDisable = [ "fortify" ];
           buildInputs = with pkgs; [
+            # Tools
+            git
+            helix
+
+            # C/C++
             ninja
             cmake
             python3
-            llvmPackages_23.clang-tools # clang-format, clang-tidy
-            git
+            llvmPackages_23.clang-tools
             gdb
+
+            # F#
+            dotnet
+            fsautocomplete
+            fantomas
           ];
+
+          # Disable -D_FORTIFY_SOURCE which requires compiling with optimisations at all times
+          hardeningDisable = [ "fortify" ];
+
+          DOTNET_ROOT = "${dotnet}/share/dotnet";
         };
       });
 }

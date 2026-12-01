@@ -1,0 +1,4 @@
+[[language]]
+name = "fsharp"
+formatter = { command = "fantomas", args = ["--stdin"] }
+auto-format = true

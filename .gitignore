@@ -56,3 +56,6 @@ build/
 
 # clangd
 **/.cache/clangd
+
+# direnv
+.direnv/
