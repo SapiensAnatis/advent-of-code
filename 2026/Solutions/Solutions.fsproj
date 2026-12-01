@@ -6,8 +6,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="**/input.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="**/example.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Day*/input.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Day*/example.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
