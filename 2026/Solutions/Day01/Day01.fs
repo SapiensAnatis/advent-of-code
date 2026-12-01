@@ -1,10 +1,10 @@
 module Solutions.Day01
 
-let impl sort (lines: string[]) : int64 =
+let private impl sortBy (lines: string[]) : int64 =
     lines
     |> Array.map int64
     |> Array.countBy id
-    |> sort snd
+    |> sortBy snd
     |> Array.truncate 3
     |> Array.map fst
     |> Array.fold (*) 1L
