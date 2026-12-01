@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="Runner/Runner.fsproj" />
   <Project Path="Solutions/Solutions.fsproj" />
   <Project Path="Tests/Tests.fsproj" />
 </Solution>
