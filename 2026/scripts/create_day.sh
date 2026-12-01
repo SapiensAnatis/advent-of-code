@@ -5,6 +5,9 @@ if [ $# != 1 ]; then
     exit 1
 fi
 
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+day_num="$1"
 day_name=$(printf "Day%02d" "$1")
 
 mkdir -p "./Solutions/$day_name"
@@ -41,12 +44,12 @@ open Solutions
 type $day_name() =
     [<Fact>]
     member _.\`\`Part 1 example\`\`() =
-        let lines = Library.readExampleLines 1
+        let lines = readExampleLines $day_num
         Assert.Equal(0L, $day_name.part1 lines)
 
     [<Fact>]
     member _.\`\`Part 2 example\`\`() =
-        let lines = Library.readExampleLines 1
+        let lines = readExampleLines $day_num
         Assert.Equal(0L, $day_name.part2 lines)
 EOF
 fi
