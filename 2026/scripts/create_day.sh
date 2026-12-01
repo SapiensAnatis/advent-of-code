@@ -9,8 +9,8 @@ fi
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-day_num="$1"
-day_name=$(printf "Day%02d" "$1")
+day_num=$((10#$1))
+day_name=$(printf "Day%02d" "$day_num")
 
 mkdir -p "./Solutions/$day_name"
 
