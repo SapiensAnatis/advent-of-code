@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="Days.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 

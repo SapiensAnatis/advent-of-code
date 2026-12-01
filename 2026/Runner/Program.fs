@@ -1,12 +1,9 @@
 ﻿open System
 open System.IO
 open System.Diagnostics
-open Solutions
-
-let solutions = Map [ 1, [| Day01.part1; Day01.part2 |] ]
 
 let run (day: int) (parts: int list) =
-    match Map.tryFind day solutions with
+    match Map.tryFind day Days.solutions with
     | None ->
         Console.Error.WriteLine $"Day {day} not implemented"
         1
@@ -35,7 +32,7 @@ let main args =
     | [| day |] -> run (int day) [ 1; 2 ]
     | [| day; "1" | "2" as part |] -> run (int day) [ int part ]
     | [||] ->
-        let maxDay = Map.maxKeyValue solutions |> fst
+        let maxDay = Map.maxKeyValue Days.solutions |> fst
         Console.WriteLine $"Day not specified in arguments: defaulting to latest day {maxDay}"
         run maxDay [ 1; 2 ]
     | _ ->
