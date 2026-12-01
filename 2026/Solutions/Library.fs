@@ -8,5 +8,3 @@ let private readLines day file =
 
 let readExampleLines day = readLines day "example.txt"
 let readInputLines day = readLines day "input.txt"
-
-
