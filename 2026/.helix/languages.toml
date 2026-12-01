@@ -1,0 +1,3 @@
+[[language]]
+name = "fsharp"
+auto-format = true

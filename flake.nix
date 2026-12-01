@@ -13,7 +13,7 @@
           inherit system;
           config.allowUnfree = true;
         };
-        dotnet = pkgs.dotnet-sdk;
+        dotnet = pkgs.dotnet-sdk_11;
       in
       {
         devShells.default = pkgs.mkShell {
