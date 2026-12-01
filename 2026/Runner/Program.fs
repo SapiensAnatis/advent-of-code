@@ -33,7 +33,7 @@ let main args =
     | [| day; "1" | "2" as part |] -> run (int day) [ int part ]
     | [||] ->
         let maxDay = Map.maxKeyValue Days.solutions |> fst
-        Console.WriteLine $"Day not specified in arguments: defaulting to latest day {maxDay}"
+        Console.WriteLine $"Day not specified in arguments. Defaulting to latest day: {maxDay}"
         run maxDay [ 1; 2 ]
     | _ ->
         Console.Error.WriteLine "Usage: ./Runner [day number] [part]"

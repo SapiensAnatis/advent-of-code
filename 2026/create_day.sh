@@ -31,7 +31,7 @@ fi
 test_file_name="./Tests/$day_name.fs"
 
 if [ ! -f "$test_file_name" ]; then
-cat > "$test_file_name" << EOF
+  cat > "$test_file_name" << EOF
 namespace Tests
 
 open Xunit
