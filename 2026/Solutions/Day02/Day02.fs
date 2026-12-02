@@ -1,8 +1,10 @@
 module Solutions.Day02
 
+open System
+
 let private waypoints = "roygbv"
 
-type FindWaypointResult =
+type private FindWaypointResult =
     { distanceTravelled: int
       newIndex: int }
 
@@ -22,14 +24,11 @@ let private findNearestWaypoint (startIndex: int) (targetColor: char) : FindWayp
         { distanceTravelled = remainingDistance + fromStart
           newIndex = fromStart }
 
-
-type State =
+type private ProgramState =
     { currentPosition: int
       totalDistance: int }
 
-let part1 (lines: string[]) : int64 =
-    let program = lines.[0]
-
+let private runProgram (program: string) : int64 =
     let startPosition = waypoints.IndexOf('r')
 
     let state =
@@ -46,5 +45,22 @@ let part1 (lines: string[]) : int64 =
 
     finalState.totalDistance
 
+let part1 (lines: string[]) : int64 =
+    let program = lines.[0]
 
-let part2 (_lines: string[]) : int64 = failwith "Not implemented"
+    runProgram program
+
+// Given roygbv, produces rvbgyo to maximise differences between points
+// This is not a direct reverse of the string because the robot has to start on r, so r is always the best first letter
+let private part2WaypointsSortKey =
+    string waypoints[0] + (waypoints[1..].ToCharArray() |> Array.rev |> String)
+
+let part2 (lines: string[]) : int64 =
+    let program = lines.[0]
+
+    let optimisedProgram =
+        program.ToCharArray()
+        |> Array.sortBy part2WaypointsSortKey.IndexOf
+        |> fun chars -> String chars
+
+    runProgram optimisedProgram

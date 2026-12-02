@@ -14,7 +14,11 @@ type Day02() =
         let lines = [| program |]
         Assert.Equal(expected, Day02.part1 lines)
 
-    [<Fact(Skip = "Not implemented")>]
-    member _.``Part 2 example``() =
-        let lines = readExampleLines 2
-        Assert.Equal(0L, Day02.part2 lines)
+    [<Theory>]
+    [<InlineData("rybryb", 32)>]
+    [<InlineData("vrvbvg", 33)>]
+    [<InlineData("groovyyoyo", 55)>]
+    [<InlineData("roygbvroygbvroygbv", 103)>]
+    member _.``Part 2 example``(program: string, expected: int64) =
+        let lines = [| program |]
+        Assert.Equal(expected, Day02.part2 lines)
