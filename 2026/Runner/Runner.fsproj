@@ -4,7 +4,6 @@
     <OutputType>Exe</OutputType>
     <PublishAot>true</PublishAot>
     <TrimmerSingleWarn>false</TrimmerSingleWarn>
-    <OtherFlags>$(OtherFlags) --reflectionfree</OtherFlags>
   </PropertyGroup>
 
   <ItemGroup>

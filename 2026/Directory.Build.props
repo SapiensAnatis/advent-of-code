@@ -6,6 +6,7 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <WarnOn>1182;3879;3390;$(WarnOn)</WarnOn>
+    <OtherFlags>$(OtherFlags) --reflectionfree</OtherFlags>
     <Deterministic>true</Deterministic>
   </PropertyGroup>
 
