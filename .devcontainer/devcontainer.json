@@ -1,10 +1,19 @@
 {
-  "image": "mcr.microsoft.com/devcontainers/base:ubuntu26.04",
-  "features": {
-    "ghcr.io/devcontainers/features/nix:1": {
-      "extraNixConfig": "experimental-features = nix-command flakes"
-    },
-    "ghcr.io/devcontainers-community/features/direnv": {}
+  "name": "Nix flake",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
   },
-  "postCreateCommand": "nix develop --command true"
+  "remoteUser": "vscode",
+  // Run an interactive shell (which sources the devShell via .bashrc) and give its
+  // environment to the VS Code server, so extensions see dotnet etc.
+  "userEnvProbe": "interactiveShell",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-dotnettools.csharp",
+        "Ionide.Ionide-fsharp"
+      ]
+    }
+  }
 }

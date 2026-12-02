@@ -28,6 +28,7 @@
             # Tools
             git
             helix
+            bashInteractive
 
             # C/C++
             ninja
