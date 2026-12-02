@@ -44,12 +44,10 @@ let part1 (lines: string[]) : int64 = runProgram lines[0]
 // This is not a direct reverse of the string because the robot has to start on r, so
 // r is always the best first letter
 let private part2WaypointsSortKey =
-    string waypoints[0]
-    + (waypoints |> Seq.skip 1 |> Seq.rev |> Seq.toArray |> String)
+    string waypoints[0] + (waypoints |> Seq.skip 1 |> Seq.rev |> String.Concat)
 
 let part2 (lines: string[]) : int64 =
     lines[0]
     |> Seq.sortBy part2WaypointsSortKey.IndexOf
-    |> Seq.toArray
-    |> String
+    |> String.Concat
     |> runProgram
