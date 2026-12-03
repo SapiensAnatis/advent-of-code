@@ -7,7 +7,7 @@ if [ $# != 1 ]; then
     exit 1
 fi
 
-cd "$(dirname "${BASH_SOURCE[0]}")/.."
+cd "$(dirname "${BASH_SOURCE[0]}")"
 
 day_num=$((10#$1))
 day_name=$(printf "Day%02d" "$day_num")
