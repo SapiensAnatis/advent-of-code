@@ -6,8 +6,12 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <WarnOn>1182;3879;3390;$(WarnOn)</WarnOn>
-    <OtherFlags>$(OtherFlags) --reflectionfree</OtherFlags>
     <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <!-- Disable reflection for AOT, but keep it around for debugging as %A is helpful -->
+    <OtherFlags>$(OtherFlags) --reflectionfree</OtherFlags>
   </PropertyGroup>
 
 </Project>
