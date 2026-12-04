@@ -10,8 +10,8 @@ let private tryGetSquare (a: Pos) (b: Pos) (grid: Grid) =
     // Given an initial point at (x, y), and a second point which is (dx, dy) from the initial point
     // There is a square if we also have hashes at (x + dy, y + dx) and (x + dy + dx, y + dy + dx)
 
-    assert (Grid.tryAt a grid = Some '#')
-    assert (Grid.tryAt b grid = Some '#')
+    assert (Grid.tryAt a grid = ValueSome '#')
+    assert (Grid.tryAt b grid = ValueSome '#')
 
     let delta = b - a
 
@@ -28,13 +28,13 @@ let private tryGetSquare (a: Pos) (b: Pos) (grid: Grid) =
 
     let result =
         if
-            Grid.tryAt clockwisePoint1 grid = Some '#'
-            && Grid.tryAt clockwisePoint2 grid = Some '#'
+            Grid.tryAt clockwisePoint1 grid = ValueSome '#'
+            && Grid.tryAt clockwisePoint2 grid = ValueSome '#'
         then
             Some { Points = [| a; b; clockwisePoint1; clockwisePoint2 |] }
         else if
-            Grid.tryAt antiClockwisePoint1 grid = Some '#'
-            && Grid.tryAt antiClockwisePoint2 grid = Some '#'
+            Grid.tryAt antiClockwisePoint1 grid = ValueSome '#'
+            && Grid.tryAt antiClockwisePoint2 grid = ValueSome '#'
         then
             Some { Points = [| a; b; antiClockwisePoint1; antiClockwisePoint2 |] }
         else

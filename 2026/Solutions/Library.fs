@@ -49,31 +49,41 @@ module Pos =
     let manhattan a b = Vec.manhattan (a - b)
 
 module Grid =
-    let private index (grid: Grid) (pos: Pos) : int = pos.Y * grid.Height + pos.X
+    let private index (pos: Pos) (grid: Grid) : int = pos.Y * grid.Width + pos.X
+
+    let inBounds (pos: Pos) (grid: Grid) : bool =
+        pos.X >= 0 && pos.Y >= 0 && pos.X < grid.Width && pos.Y < grid.Height
 
     let ofLines (lines: string[]) : Grid =
         let height = lines.Length
         let width = if lines.Length > 0 then lines[0].Length else 0
-        let cells = (String.concat "" lines).ToCharArray()
+        let cells = Array.zeroCreate (width * height)
+
+        for y in 0 .. lines.Length - 1 do
+            let line = lines[y]
+            line.AsSpan().CopyTo(cells.AsSpan().Slice(y * width, width))
 
         { Width = width
           Height = height
           Cells = cells }
 
     let at (pos: Pos) (grid: Grid) : char =
-        if pos.X < 0 || pos.Y < 0 || pos.X >= grid.Width || pos.Y >= grid.Height then
+        if not (inBounds pos grid) then
             failwith "Out of range grid access"
 
-        let index = index grid pos
+        let index = index pos grid
         grid.Cells[index]
 
-    let tryAt (pos: Pos) (grid: Grid) : Option<char> =
-        if pos.X < 0 || pos.Y < 0 || pos.X >= grid.Width || pos.Y >= grid.Height then
-            None
+    let tryAt (pos: Pos) (grid: Grid) : ValueOption<char> =
+        if not (inBounds pos grid) then
+            ValueNone
         else
-            let index = index grid pos
-            Array.tryItem index grid.Cells
+            let index = index pos grid
+            ValueSome grid.Cells[index]
 
     let allPoints (grid: Grid) : seq<Pos> =
-        Seq.allPairs (seq { 0 .. grid.Height - 1 }) (seq { 0 .. grid.Width - 1 })
-        |> Seq.map Pos.ofTuple
+        seq {
+            for x in 0 .. grid.Width - 1 do
+                for y in 0 .. grid.Height - 1 do
+                    yield { X = x; Y = y }
+        }
