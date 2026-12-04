@@ -13,12 +13,12 @@ let rec private testColumn (barcode: string) (stripLength: int) (offset: int) (e
         false
 
 let private isValidStripLength (barcode: string) (stripLength: int) =
-    let mutable result = true
+    let mutable i = 0
 
-    for i in 0..stripLength do
-        result <- result && testColumn barcode stripLength i '?'
+    while i < stripLength && testColumn barcode stripLength i '?' do
+        i <- i + 1
 
-    result
+    i = stripLength
 
 [<TailCall>]
 let rec private findStripLengthImpl (barcode: string) (stripLength: int) =
