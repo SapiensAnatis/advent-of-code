@@ -7,4 +7,5 @@ let solutions =
         01, [| Day01.part1; Day01.part2 |]
         02, [| Day02.part1; Day02.part2 |]
         03, [| Day03.part1; Day03.part2 |]
+        04, [| Day04.part1; Day04.part2 |]
     ]
