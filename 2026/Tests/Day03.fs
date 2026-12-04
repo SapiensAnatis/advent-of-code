@@ -16,11 +16,13 @@ type Day03() =
     [<InlineData(8, 2)>]
     [<InlineData(9, 5)>]
     [<InlineData(10, 30)>]
-    member _.``Part 1 example`` (exampleNumber: int) (expectedSquares: int) =
+    member _.``Part 1 example`` (exampleNumber: int) (expectedSquares: int64) =
         let lines = readNumberedExampleLines 3 exampleNumber
         Assert.Equal(expectedSquares, Day03.part1 lines)
 
-    [<Fact>]
-    member _.``Part 2 example``() =
-        let lines = readExampleLines 3
-        Assert.Equal(0L, Day03.part2 lines)
+    [<Theory>]
+    [<InlineData(11, 1)>]
+    [<InlineData(12, 1)>]
+    member _.``Part 2 example`` (exampleNumber: int) (expectedSquares: int64) =
+        let lines = readNumberedExampleLines 3 exampleNumber
+        Assert.Equal(expectedSquares, Day03.part2 lines)
