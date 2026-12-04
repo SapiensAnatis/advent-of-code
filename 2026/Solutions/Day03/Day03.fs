@@ -3,6 +3,11 @@ module Solutions.Day03
 open Library
 open System
 
+let inline private isHash (grid: Grid) (p: Pos) =
+    match Grid.tryAt p grid with
+    | ValueSome '#' -> true
+    | _ -> false
+
 let private formsSquare (a: Pos) (b: Pos) (grid: Grid) =
     assert (Grid.tryAt a grid = ValueSome '#')
     assert (Grid.tryAt b grid = ValueSome '#')
@@ -10,57 +15,47 @@ let private formsSquare (a: Pos) (b: Pos) (grid: Grid) =
     let delta = b - a
 
     if delta.DX > 0 && delta.DY >= 0 then
-        let delta90Clockwise = { DX = delta.DY; DY = -delta.DX }
-
-        let clockwisePoint1 = a + delta90Clockwise
-        let clockwisePoint2 = a + delta + delta90Clockwise
-
-        Grid.tryAt clockwisePoint1 grid = ValueSome '#'
-        && Grid.tryAt clockwisePoint2 grid = ValueSome '#'
+        let rot = { DX = delta.DY; DY = -delta.DX }
+        isHash grid (a + rot) && isHash grid (a + delta + rot)
     else
         false
 
+let private countSquares (grid: Grid) (hashes: Pos[]) (allowRotation: bool) =
+    // Assert hashes are sorted by Y so that our while loop that stops scanning is valid
+    assert (hashes |> Array.pairwise |> Array.forall (fun (a, b) -> a.Y < b.Y))
 
-let private getSquareCount (grid: Grid) (hashes: Pos[]) (allowRotation: bool) (point: Pos) =
-    assert (Grid.tryAt point grid = ValueSome '#')
+    let mutable count = 0
 
-    // Look for the \ diagonal edge in +x +y (or just - if in part 1 mode)
-    let maxX = grid.Width - 1
-    let maxY = if allowRotation then grid.Height - 1 else point.Y
+    for i in 0 .. hashes.Length - 1 do
+        let a = hashes[i]
+        let maxDY = if allowRotation then grid.Width - 1 - a.X else 0
+        let mutable j = i + 1
 
-    let minX = point.X
-    let minY = point.Y
+        while j < hashes.Length && hashes[j].Y - a.Y <= maxDY do
+            let b = hashes[j]
+            let dx = b.X - a.X
 
-    // O(N^2) oof
-    // We can improve this by:
-    // 1) Constrain maxX and maxY further if we know the topRight / bottomRight calc in canFormSquare will be out of bounds
-    let candidateHashes =
-        hashes
-        |> Seq.filter (fun pos -> pos <> point && pos.X >= minX && pos.Y >= minY && pos.X <= maxX && pos.Y <= maxY)
+            if dx > 0 && dx <= a.Y && formsSquare a b grid then
+                count <- count + 1
 
-    let result =
-        candidateHashes
-        |> Seq.filter (fun hash -> formsSquare point hash grid)
-        |> Seq.length
+            j <- j + 1
 
-    result
+    int64 count
 
 let private getHashes (grid: Grid) =
-    Grid.allPoints grid
-    |> Seq.filter (fun pos -> Grid.at pos grid = '#')
-    |> Seq.toArray
+    [| for i in 0 .. grid.Cells.Length - 1 do
+           if grid.Cells[i] = '#' then
+               { X = i % grid.Width
+                 Y = i / grid.Width } |]
 
 let part1 (lines: string[]) : int64 =
     let grid = Grid.ofLines lines
-    let allowDiagonal = false
-    let hashes = getHashes grid
+    let allowRotation = false
 
-    hashes |> Array.sumBy (getSquareCount grid hashes allowDiagonal) |> int64
-
+    countSquares grid (getHashes grid) allowRotation
 
 let part2 (lines: string[]) : int64 =
     let grid = Grid.ofLines lines
-    let allowDiagonal = true
-    let hashes = getHashes grid
+    let allowRotation = true
 
-    hashes |> Array.sumBy (getSquareCount grid hashes allowDiagonal) |> int64
+    countSquares grid (getHashes grid) allowRotation

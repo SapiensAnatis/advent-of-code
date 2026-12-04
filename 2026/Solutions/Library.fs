@@ -20,17 +20,17 @@ type Vec =
     { DX: int
       DY: int }
 
-    static member (+)(a: Vec, b: Vec) = { DX = a.DX + b.DX; DY = a.DY + b.DY }
-    static member (-)(a: Vec, b: Vec) = { DX = a.DX - b.DX; DY = a.DY - b.DY }
+    static member inline (+)(a: Vec, b: Vec) = { DX = a.DX + b.DX; DY = a.DY + b.DY }
+    static member inline (-)(a: Vec, b: Vec) = { DX = a.DX - b.DX; DY = a.DY - b.DY }
 
 [<Struct>]
 type Pos =
     { X: int
       Y: int }
 
-    static member (+)(p: Pos, v: Vec) = { X = p.X + v.DX; Y = p.Y + v.DY }
-    static member (-)(p: Pos, v: Vec) = { X = p.X - v.DX; Y = p.Y - v.DY }
-    static member (-)(a: Pos, b: Pos) = { DX = a.X - b.X; DY = a.Y - b.Y }
+    static member inline (+)(p: Pos, v: Vec) = { X = p.X + v.DX; Y = p.Y + v.DY }
+    static member inline (-)(p: Pos, v: Vec) = { X = p.X - v.DX; Y = p.Y - v.DY }
+    static member inline (-)(a: Pos, b: Pos) = { DX = a.X - b.X; DY = a.Y - b.Y }
 
     override p.ToString() = $"({p.X},{p.Y})"
 
