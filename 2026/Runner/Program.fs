@@ -33,10 +33,13 @@ let run (day: int) (parts: int list) =
 
         exitCode
 
+let runAllDays () =
+    Days.solutions |> Map.keys |> Seq.map (fun day -> run day [ 1; 2 ]) |> Seq.max // Take worst exit code
 
 [<EntryPoint>]
 let main args =
     match args with
+    | [| "all" |] -> runAllDays ()
     | [| day |] -> run (int day) [ 1; 2 ]
     | [| day; "1" | "2" as part |] -> run (int day) [ int part ]
     | [||] ->
