@@ -3,90 +3,64 @@ module Solutions.Day03
 open Library
 open System
 
-type Square = { Points: Pos[] }
-
-let private tryGetSquare (a: Pos) (b: Pos) (grid: Grid) =
-    // Jay's taxicab grid theorem that is probably a well known result:
-    // Given an initial point at (x, y), and a second point which is (dx, dy) from the initial point
-    // There is a square if we also have hashes at (x + dy, y + dx) and (x + dy + dx, y + dy + dx)
-
+let private formsSquare (a: Pos) (b: Pos) (grid: Grid) =
     assert (Grid.tryAt a grid = ValueSome '#')
     assert (Grid.tryAt b grid = ValueSome '#')
 
     let delta = b - a
 
-    // Maybe need to check both for tiled squares
+    if delta.DX > 0 && delta.DY >= 0 then
+        let delta90Clockwise = { DX = delta.DY; DY = -delta.DX }
 
-    let delta90AntiClockwise = { DX = -delta.DY; DY = delta.DX }
-    let delta90Clockwise = { DX = delta.DY; DY = -delta.DX }
+        let clockwisePoint1 = a + delta90Clockwise
+        let clockwisePoint2 = a + delta + delta90Clockwise
 
-    let clockwisePoint1 = a + delta90Clockwise
-    let clockwisePoint2 = a + delta + delta90Clockwise
+        Grid.tryAt clockwisePoint1 grid = ValueSome '#'
+        && Grid.tryAt clockwisePoint2 grid = ValueSome '#'
+    else
+        false
 
-    let antiClockwisePoint1 = a + delta90AntiClockwise
-    let antiClockwisePoint2 = a + delta + delta90AntiClockwise
+
+let private getSquareCount (grid: Grid) (hashes: Pos[]) (allowRotation: bool) (point: Pos) =
+    assert (Grid.tryAt point grid = ValueSome '#')
+
+    // Look for the \ diagonal edge in +x +y (or just - if in part 1 mode)
+    let maxX = grid.Width - 1
+    let maxY = if allowRotation then grid.Height - 1 else point.Y
+
+    let minX = point.X
+    let minY = point.Y
+
+    // O(N^2) oof
+    // We can improve this by:
+    // 1) Constrain maxX and maxY further if we know the topRight / bottomRight calc in canFormSquare will be out of bounds
+    let candidateHashes =
+        hashes
+        |> Seq.filter (fun pos -> pos <> point && pos.X >= minX && pos.Y >= minY && pos.X <= maxX && pos.Y <= maxY)
 
     let result =
-        if
-            Grid.tryAt clockwisePoint1 grid = ValueSome '#'
-            && Grid.tryAt clockwisePoint2 grid = ValueSome '#'
-        then
-            Some { Points = [| a; b; clockwisePoint1; clockwisePoint2 |] }
-        else if
-            Grid.tryAt antiClockwisePoint1 grid = ValueSome '#'
-            && Grid.tryAt antiClockwisePoint2 grid = ValueSome '#'
-        then
-            Some { Points = [| a; b; antiClockwisePoint1; antiClockwisePoint2 |] }
-        else
-            None
+        candidateHashes
+        |> Seq.filter (fun hash -> formsSquare point hash grid)
+        |> Seq.length
 
     result
 
-
-let private getSquares (grid: Grid) (allowRotation: bool) (point: Pos) =
-    if Grid.at point grid <> '#' then
-        Seq.empty
-    else
-        // Look for the \ diagonal edge in +x +y (or just - if in part 1 mode)
-        let maxX = grid.Width - 1
-        let maxY = if allowRotation then grid.Height - 1 else point.Y
-
-        let minX = point.X
-        let minY = point.Y
-
-        // O(N^2) oof
-        // We can improve this by:
-        // 1) Hash map of <int row, Pos[] hashes> to avoid searching empty squares repeatedly
-        // 2) Constrain maxX and maxY further if we know the topRight / bottomRight calc in canFormSquare will be out of bounds
-        let candidateHashes =
-            Seq.allPairs (seq { minX..maxX }) (seq { minY..maxY })
-            |> Seq.map Pos.ofTuple
-            |> Seq.filter (fun pos -> pos <> point && Grid.at pos grid = '#')
-
-        let result =
-            candidateHashes
-            |> Seq.choose (fun hash -> tryGetSquare point hash grid)
-            |> Seq.map (fun square -> { Points = square.Points |> Array.sortBy (fun point -> point.X, point.Y) })
-
-        result
+let private getHashes (grid: Grid) =
+    Grid.allPoints grid
+    |> Seq.filter (fun pos -> Grid.at pos grid = '#')
+    |> Seq.toArray
 
 let part1 (lines: string[]) : int64 =
     let grid = Grid.ofLines lines
     let allowDiagonal = false
+    let hashes = getHashes grid
 
-    Grid.allPoints grid
-    |> Seq.collect (getSquares grid allowDiagonal)
-    |> Seq.distinct
-    |> Seq.length
-    |> int64
+    hashes |> Array.sumBy (getSquareCount grid hashes allowDiagonal) |> int64
 
 
 let part2 (lines: string[]) : int64 =
     let grid = Grid.ofLines lines
     let allowDiagonal = true
+    let hashes = getHashes grid
 
-    Grid.allPoints grid
-    |> Seq.collect (getSquares grid allowDiagonal)
-    |> Seq.distinct
-    |> Seq.length
-    |> int64
+    hashes |> Array.sumBy (getSquareCount grid hashes allowDiagonal) |> int64
