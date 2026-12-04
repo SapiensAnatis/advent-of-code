@@ -43,6 +43,8 @@ module Vec =
     let manhattan v = abs v.DX + abs v.DY
 
 module Pos =
+    let inline create x y = { X = x; Y = y }
+    let origin = create 0 0
     let inline ofTuple ((x, y): int * int) = { X = x; Y = y }
     let manhattan a b = Vec.manhattan (a - b)
 
@@ -59,12 +61,18 @@ module Grid =
           Cells = cells }
 
     let at (pos: Pos) (grid: Grid) : char =
+        if pos.X < 0 || pos.Y < 0 || pos.X >= grid.Width || pos.Y >= grid.Height then
+            failwith "Out of range grid access"
+
         let index = index grid pos
         grid.Cells[index]
 
     let tryAt (pos: Pos) (grid: Grid) : Option<char> =
-        let index = index grid pos
-        Array.tryItem index grid.Cells
+        if pos.X < 0 || pos.Y < 0 || pos.X >= grid.Width || pos.Y >= grid.Height then
+            None
+        else
+            let index = index grid pos
+            Array.tryItem index grid.Cells
 
     let allPoints (grid: Grid) : seq<Pos> =
         Seq.allPairs (seq { 0 .. grid.Height - 1 }) (seq { 0 .. grid.Width - 1 })
