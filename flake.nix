@@ -41,6 +41,9 @@
             dotnet
             fsautocomplete
             fantomas
+            # NativeAOT deps
+            clang
+            zlib 
           ];
 
           # Disable -D_FORTIFY_SOURCE which requires compiling with optimisations at all times
