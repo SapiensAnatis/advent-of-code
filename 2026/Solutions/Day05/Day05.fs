@@ -40,18 +40,15 @@ let executeInstruction (start: int) (instruction: MicrowaveInstruction) =
 let part1 (lines: string[]) : int64 =
     let instructions = parseInput lines[0]
 
-    printfn "%A" instructions
-
-    // All solutions must start with an append
+    // All solutions must start with an append or a replace from 0, every other instruction is a no-op
     let oneButtonSolutions =
         instructions
         |> Array.choose (fun button ->
             match button with
             | Append number -> Some number
+            | Replace(0, number) -> Some number
             | _ -> None)
         |> Set
-
-    printfn "%A" oneButtonSolutions
 
     // Pressing backspace as the second number just brings us back to 0, which doesn't contribute to the result
     let validSecondInstructions =
@@ -70,9 +67,6 @@ let part1 (lines: string[]) : int64 =
         |> Set
 
     Set.unionMany [ oneButtonSolutions; twoButtonSolutions; threeButtonSolutions ]
-    |> Seq.map (fun num ->
-        // printfn "%d" num
-        num)
     |> Seq.sum
     |> int64
 
