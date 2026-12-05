@@ -1,7 +1,7 @@
 module Solutions.Day05
 
 open System
-open System.Collections
+open System.Collections.Generic
 
 type MicrowaveInstruction =
     | Append of number: int
@@ -11,10 +11,10 @@ type MicrowaveInstruction =
     | OctalConversion
     | Backspace
 
-let (|Prefix|_|) (prefix: char) (s: string) =
+let private (|Prefix|_|) (prefix: char) (s: string) =
     if s.StartsWith prefix then Some(s.Substring 1) else None
 
-let parseToken (token: string) =
+let private parseToken (token: string) =
     match token.Trim('[', ']') with
     | "oct" -> OctalConversion
     | "bksp" -> Backspace
@@ -25,17 +25,20 @@ let parseToken (token: string) =
         Replace(int parts[0], int parts[1])
     | n -> Append(int n)
 
-let parseInput (line: string) =
+let private parseInput (line: string) =
     line.Split(' ', StringSplitOptions.RemoveEmptyEntries) |> Array.map parseToken
 
-let executeInstruction (start: int) (instruction: MicrowaveInstruction) =
-    match instruction with
-    | Append number -> start * 10 + number
-    | Multiply multiplier -> start * multiplier
-    | Divide divisor -> start / divisor
-    | Replace(before, after) -> string start |> _.Replace(string before, string after) |> int
-    | OctalConversion -> Convert.ToString(start, 8) |> int
-    | Backspace -> start / 10
+let private executeInstruction (start: int) (instruction: MicrowaveInstruction) =
+    let result =
+        match instruction with
+        | Append number -> start * 10 + number
+        | Multiply multiplier -> start * multiplier
+        | Divide divisor -> start / divisor
+        | Replace(before, after) -> string start |> _.Replace(string before, string after) |> int
+        | OctalConversion -> Convert.ToString(start, 8) |> int
+        | Backspace -> start / 10
+
+    if result <= 9999 then result else start
 
 let part1 (lines: string[]) : int64 =
     let instructions = parseInput lines[0]
@@ -70,4 +73,54 @@ let part1 (lines: string[]) : int64 =
     |> Seq.sum
     |> int64
 
-let part2 (_lines: string[]) : int64 = failwith "Not implemented"
+
+let part2 (lines: string[]) : int64 =
+    let instructions = parseInput lines[0]
+
+    let memo = Dictionary<int, Set<int>>()
+
+    let rec go start =
+        let mutable reachable = Set.empty
+
+        for instruction in instructions do
+            let result = executeInstruction start instruction
+
+            printfn "Execution of %A on %d = %d" instruction start result
+
+            if result <> start then
+                reachable <- reachable.Add result
+
+                let newlyReachable =
+                    match memo.TryGetValue result with
+                    | true, cached ->
+                        printfn "Reached cached number %d" result
+                        cached
+                    | false, _ ->
+                        printfn "%d is uncached" result
+                        let uncached = go result
+                        memo[result] <- uncached
+                        printfn "Computed %A as reachable from %d" uncached start
+                        uncached
+
+                reachable <- reachable + newlyReachable
+
+        memo[start] <- reachable
+
+        printfn "Returning reachable numbers %A" reachable
+        reachable
+
+    let oneButtonSolutions =
+        instructions
+        |> Array.choose (fun button ->
+            match button with
+            | Append number -> Some number
+            | Replace(0, number) -> Some number
+            | _ -> None)
+        |> Set
+
+    let mutable result = Set.empty
+
+    for start in oneButtonSolutions do
+        result <- result |> Set.union (go start)
+
+    result |> Set.union oneButtonSolutions |> Seq.sum |> int64

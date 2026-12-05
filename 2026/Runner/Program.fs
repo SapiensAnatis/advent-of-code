@@ -30,7 +30,7 @@ let run (day: int) (parts: int list) =
                 Console.Error.WriteLine $"Day {day} not implemented"
                 exitCode <- 1
             | Some f ->
-                warmup (fun () -> f lines)
+                // warmup (fun () -> f lines)
 
                 let sw = Stopwatch.StartNew()
                 let result = f lines
