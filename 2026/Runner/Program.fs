@@ -3,9 +3,17 @@ open System.IO
 open System.Diagnostics
 open System.Runtime.CompilerServices
 
-
 [<MethodImpl(MethodImplOptions.NoInlining)>]
 let sink (x: 'T) = GC.KeepAlive(box x)
+
+let warmup (f: unit -> 'T) =
+    let original = Console.Out
+
+    try
+        Console.SetOut TextWriter.Null
+        sink (f ())
+    finally
+        Console.SetOut original
 
 let run (day: int) (parts: int list) =
     match Map.tryFind day Days.solutions with
@@ -22,8 +30,7 @@ let run (day: int) (parts: int list) =
                 Console.Error.WriteLine $"Day {day} not implemented"
                 exitCode <- 1
             | Some f ->
-                sink (f lines |> ignore)
-
+                warmup (fun () -> f lines)
 
                 let sw = Stopwatch.StartNew()
                 let result = f lines
