@@ -87,6 +87,10 @@ let part2 (lines: string[]) : int64 =
 
             printfn "Execution of %A on %d = %d" instruction start result
 
+            // TO FIX:
+            //
+            // we need to detect cycles
+
             if result <> start then
                 reachable <- reachable.Add result
 
