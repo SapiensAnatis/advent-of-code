@@ -12,11 +12,16 @@ type Day04() =
     [<InlineData("??bg?v??", 4L)>]
     [<InlineData("??b?????", 1L)>]
     [<InlineData("???", 1L)>]
-    member _.``Part 1 example`` (barcode: string) (expectedLength: int64) =
+    member _.``Part 1 example lines`` (barcode: string) (expectedLength: int64) =
         let lines = [| barcode |]
         Assert.Equal(expectedLength, Day04.part1 lines)
 
     [<Fact>]
+    member _.``Part 1 example``() =
+        let lines = Library.readNumberedExampleLines 4 1
+        Assert.Equal(16L, Day04.part1 lines)
+
+    [<Fact>]
     member _.``Part 2 example``() =
-        let lines = readExampleLines 4
-        Assert.Equal(0L, Day04.part2 lines)
+        let lines = Library.readNumberedExampleLines 4 2
+        Assert.Equal(16L, Day04.part2 lines)
