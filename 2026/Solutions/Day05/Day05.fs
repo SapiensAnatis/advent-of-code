@@ -3,7 +3,7 @@ module Solutions.Day05
 open System
 open System.Collections.Generic
 
-type MicrowaveInstruction =
+type private MicrowaveInstruction =
     | Append of number: int
     | Multiply of multiplier: int
     | Divide of divisor: int
