@@ -79,38 +79,27 @@ let part2 (lines: string[]) : int64 =
 
     let memo = Dictionary<int, Set<int>>()
 
-    let rec go start =
+    let rec go start seen =
         let mutable reachable = Set.empty
 
         for instruction in instructions do
             let result = executeInstruction start instruction
 
-            printfn "Execution of %A on %d = %d" instruction start result
-
-            // TO FIX:
-            //
-            // we need to detect cycles
-
-            if result <> start then
+            if result <> start && not (Set.contains result seen) then
                 reachable <- reachable.Add result
 
                 let newlyReachable =
                     match memo.TryGetValue result with
-                    | true, cached ->
-                        printfn "Reached cached number %d" result
-                        cached
+                    | true, cached -> cached
                     | false, _ ->
-                        printfn "%d is uncached" result
-                        let uncached = go result
-                        memo[result] <- uncached
-                        printfn "Computed %A as reachable from %d" uncached start
+                        let newSeen = seen |> Set.add result |> Set.add start
+                        let uncached = go result newSeen
                         uncached
 
                 reachable <- reachable + newlyReachable
 
         memo[start] <- reachable
 
-        printfn "Returning reachable numbers %A" reachable
         reachable
 
     let oneButtonSolutions =
@@ -125,6 +114,6 @@ let part2 (lines: string[]) : int64 =
     let mutable result = Set.empty
 
     for start in oneButtonSolutions do
-        result <- result |> Set.union (go start)
+        result <- result |> Set.union (go start Set.empty)
 
     result |> Set.union oneButtonSolutions |> Seq.sum |> int64
