@@ -119,11 +119,18 @@ let part2 (lines: string[]) : int64 =
             | Replace(0, number) -> Some number
             | _ -> None)
 
-    let visited = HashSet<int>()
+    let visited = Array.zeroCreate 10_000 // fast as hell hash set
     let pending = Stack<int>()
 
+    let inline addVisited number =
+        if visited[number] = false then
+            visited[number] <- true
+            true
+        else
+            false
+
     for start in oneButtonSolutions do
-        if visited.Add start then
+        if addVisited start then
             pending.Push start
 
     while pending.Count <> 0 do
@@ -132,7 +139,9 @@ let part2 (lines: string[]) : int64 =
         for instruction in instructions do
             let result = executeInstruction toVisit instruction
 
-            if visited.Add result then
+            if addVisited result then
                 pending.Push result
 
-    visited |> Seq.sumBy int64
+    visited
+    |> Seq.mapi (fun idx element -> if element then idx else 0)
+    |> Seq.sumBy int64
