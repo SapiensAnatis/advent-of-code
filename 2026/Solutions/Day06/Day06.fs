@@ -3,7 +3,7 @@ module Solutions.Day06
 open System.Collections.Generic
 
 [<Struct>]
-type LightId =
+type private LightId =
     | LightId of int
 
     member this.Value = let (LightId n) = this in n
@@ -34,7 +34,7 @@ let private getFullConnectionLists (connections: Map<LightId, LightId[]>) =
     result
 
 [<TailCall>]
-let rec findMiddle (edge: LightId list) (seen: HashSet<LightId>) (allConnections: Map<LightId, LightId[]>) =
+let rec private findMiddleImpl (edge: LightId list) (seen: HashSet<LightId>) (allConnections: Map<LightId, LightId[]>) =
     let mutable newEdge = []
 
     for node in edge do
@@ -45,7 +45,10 @@ let rec findMiddle (edge: LightId list) (seen: HashSet<LightId>) (allConnections
     match newEdge with
     | [ centre ] -> centre
     | [] -> failwith "no unique centre"
-    | _ -> findMiddle newEdge seen allConnections
+    | _ -> findMiddleImpl newEdge seen allConnections
+
+let private findMiddle (edge: LightId list) (allConnections: Map<LightId, LightId[]>) =
+    findMiddleImpl edge (HashSet<LightId> edge) allConnections
 
 let part1 (lines: string[]) : int64 =
     let parsed = parseInput lines
@@ -74,9 +77,7 @@ let part1 (lines: string[]) : int64 =
         |> Map.keys
         |> Seq.toList
 
-    let seen = HashSet<LightId> outerEdge
-
-    let ans = findMiddle outerEdge seen allConnections
+    let ans = findMiddle outerEdge allConnections
 
     ans.Value |> int64
 
