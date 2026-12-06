@@ -15,7 +15,7 @@ let private parseInput (lines: string[]) =
         assert (dashSplit.Length = 2)
 
         let lightId = int dashSplit[0]
-        let connections = dashSplit[1].Split ',' |> Array.map int |> Array.map LightId
+        let connections = dashSplit[1].Split ',' |> Array.map (int >> LightId)
 
         LightId lightId, connections)
     |> Map.ofArray
@@ -34,19 +34,18 @@ let private getFullConnectionLists (connections: Map<LightId, LightId[]>) =
     result
 
 [<TailCall>]
-let rec findMiddle (edge: Map<LightId, LightId[]>) (seen: HashSet<LightId>) (allConnections: Map<LightId, LightId[]>) =
-    let mutable newEdge = Map.empty
+let rec findMiddle (edge: LightId list) (seen: HashSet<LightId>) (allConnections: Map<LightId, LightId[]>) =
+    let mutable newEdge = []
 
-    for kv in edge do
-        for connection in kv.Value do
-            if not (Map.containsKey connection edge) && seen.Add connection then
-                newEdge <- newEdge |> Map.add connection allConnections[connection]
+    for node in edge do
+        for connection in allConnections[node] do
+            if seen.Add connection then
+                newEdge <- connection :: newEdge
 
-    if newEdge.Count = 1 then
-        newEdge |> Map.keys |> Seq.head
-    else
-        findMiddle newEdge seen allConnections
-
+    match newEdge with
+    | [ centre ] -> centre
+    | [] -> failwith "no unique centre"
+    | _ -> findMiddle newEdge seen allConnections
 
 let part1 (lines: string[]) : int64 =
     let parsed = parseInput lines
@@ -64,11 +63,20 @@ let part1 (lines: string[]) : int64 =
     // We walk all nodes connected to _those_, excluding the previously recorded outer edge nodes, which
     // gives us the (outer - 2) edge. Repeat until the set of connected nodes - the set of current edge
     // nodes is of length 1, which is the central node.
+    //
+    // Visually you can imagine this as like a spiral that closes in on the edge of the graph. I don't
+    // know if there's a name for this, but it seemed like the only way to get the center without actually
+    // laying out the entire graph.
 
     let outerEdge =
-        allConnections |> Map.filter (fun _ connections -> connections.Length <= 3)
+        allConnections
+        |> Map.filter (fun _ connections -> connections.Length <= 3)
+        |> Map.keys
+        |> Seq.toList
 
-    let ans = findMiddle outerEdge (HashSet<LightId>()) allConnections
+    let seen = HashSet<LightId> outerEdge
+
+    let ans = findMiddle outerEdge seen allConnections
 
     ans.Value |> int64
 
