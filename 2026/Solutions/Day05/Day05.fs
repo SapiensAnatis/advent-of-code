@@ -28,14 +28,48 @@ let private parseToken (token: string) =
 let private parseInput (line: string) =
     line.Split(' ', StringSplitOptions.RemoveEmptyEntries) |> Array.map parseToken
 
+let private executeReplace (input: int) (fromDigit: int) (toDigit: int) =
+    assert (fromDigit >= 0 && fromDigit < 10)
+    assert (toDigit >= 0 && toDigit < 10)
+
+    if input = 0 then
+        if fromDigit = 0 then toDigit else 0
+    else
+        let mutable dividing = input
+        let mutable result = 0
+        let mutable place = 1
+
+        while dividing > 0 do
+            let digit = dividing % 10
+            let toAdd = if digit = fromDigit then toDigit else digit
+            result <- result + toAdd * place
+            place <- place * 10
+            dividing <- dividing / 10
+
+        result
+
+let private executeOctal (input: int) =
+    let mutable dividing = input
+    let mutable result = 0
+    let mutable place = 1
+
+    while dividing > 0 do
+        let digit = dividing % 8
+        result <- result + digit * place
+        place <- place * 10
+        dividing <- dividing / 8
+
+    result
+
+
 let private executeInstruction (start: int) (instruction: MicrowaveInstruction) =
     let result =
         match instruction with
         | Append number -> start * 10 + number
         | Multiply multiplier -> start * multiplier
         | Divide divisor -> start / divisor
-        | Replace(before, after) -> string start |> _.Replace(string before, string after) |> int
-        | OctalConversion -> Convert.ToString(start, 8) |> int
+        | Replace(before, after) -> executeReplace start before after
+        | OctalConversion -> executeOctal start
         | Backspace -> start / 10
 
     if result <= 9999 then result else start
@@ -77,31 +111,6 @@ let part1 (lines: string[]) : int64 =
 let part2 (lines: string[]) : int64 =
     let instructions = parseInput lines[0]
 
-    let memo = Dictionary<int, Set<int>>()
-
-    let rec go start seen =
-        let mutable reachable = Set.empty
-
-        for instruction in instructions do
-            let result = executeInstruction start instruction
-
-            if result <> start && not (Set.contains result seen) then
-                reachable <- reachable.Add result
-
-                let newlyReachable =
-                    match memo.TryGetValue result with
-                    | true, cached -> cached
-                    | false, _ ->
-                        let newSeen = seen |> Set.add result |> Set.add start
-                        let uncached = go result newSeen
-                        uncached
-
-                reachable <- reachable + newlyReachable
-
-        memo[start] <- reachable
-
-        reachable
-
     let oneButtonSolutions =
         instructions
         |> Array.choose (fun button ->
@@ -109,11 +118,21 @@ let part2 (lines: string[]) : int64 =
             | Append number -> Some number
             | Replace(0, number) -> Some number
             | _ -> None)
-        |> Set
 
-    let mutable result = Set.empty
+    let visited = HashSet<int>()
+    let pending = Stack<int>()
 
     for start in oneButtonSolutions do
-        result <- result |> Set.union (go start Set.empty)
+        if visited.Add start then
+            pending.Push start
 
-    result |> Set.union oneButtonSolutions |> Seq.sum |> int64
+    while pending.Count <> 0 do
+        let toVisit = pending.Pop()
+
+        for instruction in instructions do
+            let result = executeInstruction toVisit instruction
+
+            if visited.Add result then
+                pending.Push result
+
+    visited |> Seq.sumBy int64
