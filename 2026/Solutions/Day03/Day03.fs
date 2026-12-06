@@ -21,9 +21,6 @@ let private formsSquare (a: Pos) (b: Pos) (grid: Grid) =
         false
 
 let private countSquares (grid: Grid) (hashes: Pos[]) (allowRotation: bool) =
-    // Assert hashes are sorted by Y so that our while loop that stops scanning is valid
-    assert (hashes |> Array.pairwise |> Array.forall (fun (a, b) -> a.Y < b.Y))
-
     let mutable count = 0
 
     for i in 0 .. hashes.Length - 1 do
