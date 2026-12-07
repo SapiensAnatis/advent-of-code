@@ -82,12 +82,62 @@ let part1 (lines: string[]) : int64 =
 
     ans.Value |> int64
 
+type Constraint =
+    { BoundTo: LightId
+      DegreesRemoved: int }
+
+let mergeMin (a: Map<'K, 'V>) (b: Map<'K, 'V>) =
+    b
+    |> Map.fold
+        (fun acc key value ->
+            acc
+            |> Map.change key (function
+                | Some existing -> Some(min existing value)
+                | None -> Some value))
+        a
+
 let part2Parameterized (lines: string[]) (constraints: (LightId * Pos) list) (_targetLight: LightId) : Pos =
     let parsed = parseInput lines
     let allConnections = getFullConnectionLists parsed
 
-    for cons, _pos in constraints do
-        printfn "%A" allConnections[cons]
+
+    let toExamine = Stack<LightId>(constraints |> Seq.map (fun (id, _) -> id))
+    let seen = HashSet<LightId>()
+
+    let mutable allConstraints =
+        constraints
+        |> Seq.map (fun (id, _) -> id, Map.empty |> Map.add id 0)
+        |> Map.ofSeq
+
+    let mutable iters = 0
+
+    while toExamine.Count > 0 && iters < 30 do
+        let light = toExamine.Pop()
+
+        if seen.Add light then
+            printfn "Checking light %A" light
+
+            let constraints =
+                match Map.tryFind light allConstraints with
+                | Some constraints -> constraints
+                | None -> Map.empty
+
+            let mutable newConstraints = Map.empty
+
+            for connected in allConnections[light] do
+                toExamine.Push connected
+
+                match allConstraints |> Map.tryFind connected with
+                | Some connectedConstraints ->
+                    let toAdd = connectedConstraints |> Map.map (fun _ v -> v + 1)
+                    newConstraints <- mergeMin constraints toAdd
+                    allConstraints <- allConstraints |> Map.add light newConstraints
+                | None -> ()
+
+
+
+    for kv in allConstraints do
+        printfn "%A" kv
 
     Pos.create 0 0
 

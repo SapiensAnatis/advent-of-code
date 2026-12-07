@@ -10,7 +10,7 @@ let warmup (f: unit -> 'T) =
     let original = Console.Out
 
     try
-        Console.SetOut TextWriter.Null
+        // Console.SetOut TextWriter.Null
         sink (f ())
     finally
         Console.SetOut original
