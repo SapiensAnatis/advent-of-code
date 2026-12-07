@@ -67,7 +67,7 @@ fi
   echo "    Map ["
   for d in Solutions/Day*/; do
     n=$(basename "$d"); n=${n#Day}
-    echo "        $n, [| Day$n.part1; Day$n.part2 |]"
+    echo "        $n, [| Day$n.part1 >> string; Day$n.part2 >> string |]"
   done
   echo "    ]"
 } > Runner/Days.fs

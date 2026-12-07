@@ -4,10 +4,10 @@ open Solutions
 
 let solutions =
     Map [
-        01, [| Day01.part1; Day01.part2 |]
-        02, [| Day02.part1; Day02.part2 |]
-        03, [| Day03.part1; Day03.part2 |]
-        04, [| Day04.part1; Day04.part2 |]
-        05, [| Day05.part1; Day05.part2 |]
-        06, [| Day06.part1; Day06.part2 |]
+        01, [| Day01.part1 >> string; Day01.part2 >> string |]
+        02, [| Day02.part1 >> string; Day02.part2 >> string |]
+        03, [| Day03.part1 >> string; Day03.part2 >> string |]
+        04, [| Day04.part1 >> string; Day04.part2 >> string |]
+        05, [| Day05.part1 >> string; Day05.part2 >> string |]
+        06, [| Day06.part1 >> string; Day06.part2 >> string |]
     ]

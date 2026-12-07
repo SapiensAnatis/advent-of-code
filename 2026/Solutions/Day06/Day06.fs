@@ -1,9 +1,10 @@
 module Solutions.Day06
 
 open System.Collections.Generic
+open Library
 
 [<Struct>]
-type private LightId =
+type LightId =
     | LightId of int
 
     member this.Value = let (LightId n) = this in n
@@ -81,4 +82,19 @@ let part1 (lines: string[]) : int64 =
 
     ans.Value |> int64
 
-let part2 (_lines: string[]) : int64 = failwith "Not implemented"
+let part2Parameterized (lines: string[]) (constraints: (LightId * Pos) list) (_targetLight: LightId) : Pos =
+    let parsed = parseInput lines
+    let allConnections = getFullConnectionLists parsed
+
+    for cons, _pos in constraints do
+        printfn "%A" allConnections[cons]
+
+    Pos.create 0 0
+
+let part2 (lines: string[]) : Pos =
+    part2Parameterized
+        lines
+        [ LightId 1, Pos.create 47 30
+          LightId 2, Pos.create 29 59
+          LightId 3, Pos.create 56 35 ]
+        (LightId 2026)

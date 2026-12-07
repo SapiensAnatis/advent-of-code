@@ -13,4 +13,13 @@ type Day06() =
     [<Fact>]
     member _.``Part 2 example``() =
         let lines = readExampleLines 6
-        Assert.Equal(0L, Day06.part2 lines)
+
+        let result =
+            Day06.part2Parameterized
+                lines
+                [ Day06.LightId 1, Pos.create 11 20
+                  Day06.LightId 2, Pos.create 10 22
+                  Day06.LightId 3, Pos.create 12 20 ]
+                (Day06.LightId 7)
+
+        Assert.Equal(Pos.create 0 0, result)
