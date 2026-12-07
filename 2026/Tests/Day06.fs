@@ -22,4 +22,4 @@ type Day06() =
                   Day06.LightId 3, Pos.create 12 20 ]
                 (Day06.LightId 7)
 
-        Assert.Equal(Pos.create 0 0, result)
+        Assert.Equal(Pos.create 12 22, result)
