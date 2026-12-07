@@ -97,47 +97,12 @@ let mergeMin (a: Map<'K, 'V>) (b: Map<'K, 'V>) =
         a
 
 let part2Parameterized (lines: string[]) (constraints: (LightId * Pos) list) (_targetLight: LightId) : Pos =
-    let parsed = parseInput lines
-    let allConnections = getFullConnectionLists parsed
 
-
-    let toExamine = Stack<LightId>(constraints |> Seq.map (fun (id, _) -> id))
-    let seen = HashSet<LightId>()
-
-    let mutable allConstraints =
-        constraints
-        |> Seq.map (fun (id, _) -> id, Map.empty |> Map.add id 0)
-        |> Map.ofSeq
-
-    let mutable iters = 0
-
-    while toExamine.Count > 0 && iters < 30 do
-        let light = toExamine.Pop()
-
-        if seen.Add light then
-            printfn "Checking light %A" light
-
-            let constraints =
-                match Map.tryFind light allConstraints with
-                | Some constraints -> constraints
-                | None -> Map.empty
-
-            let mutable newConstraints = Map.empty
-
-            for connected in allConnections[light] do
-                toExamine.Push connected
-
-                match allConstraints |> Map.tryFind connected with
-                | Some connectedConstraints ->
-                    let toAdd = connectedConstraints |> Map.map (fun _ v -> v + 1)
-                    newConstraints <- mergeMin constraints toAdd
-                    allConstraints <- allConstraints |> Map.add light newConstraints
-                | None -> ()
-
-
-
-    for kv in allConstraints do
-        printfn "%A" kv
+    // MY NEW IDEA
+    // Iterate through constraints and draw an expanding radius each time until we find the target point
+    // Then produce 3 constraints of { BoundTo = a; Distance = b; }
+    // This produces 3 distances that the coordinates of the target point have to satisfy
+    // In taxicab geometry a radius is a diamond rather than a circle (I think) so with 3 diamonds that intersect one another you are guaranteed to produce a point
 
     Pos.create 0 0
 
