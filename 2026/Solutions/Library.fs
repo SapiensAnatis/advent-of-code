@@ -22,6 +22,7 @@ type Vec =
 
     static member inline (+)(a: Vec, b: Vec) = { DX = a.DX + b.DX; DY = a.DY + b.DY }
     static member inline (-)(a: Vec, b: Vec) = { DX = a.DX - b.DX; DY = a.DY - b.DY }
+    static member inline (~-)(a: Vec) = { DX = -a.DX; DY = -a.DY }
 
 [<Struct>]
 type Pos =

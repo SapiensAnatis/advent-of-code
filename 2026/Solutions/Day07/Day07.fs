@@ -63,7 +63,7 @@ let private (|Between|_|) (line: string) =
     else
         None
 
-let private parseInput (lines: string[]) =
+let private parseInput (lines: string[]) : Map<string, Location list> =
     lines
     |> Array.map (fun l ->
         match l with
@@ -75,32 +75,39 @@ let private parseInput (lines: string[]) =
     |> Array.map (fun (name, insArray) -> name, insArray |> Seq.map snd |> List.ofSeq)
     |> Map.ofArray
 
-let private findLocation (dag: Map<string, Location list>) (target: string) =
+let private findLocation (dag: Map<string, Location list>) (target: string) : Pos =
     let seen = HashSet<string>()
     let mutable dfsTrail = List.empty
 
     let rec dfs (node: string) =
         seen.Add node |> ignore
 
-        for dependency in dag[node] do
-            let dependentNodes =
-                match dependency with
-                | Location.Point _ -> []
-                | Location.Offset(_, from) -> [ from ]
-                | Location.Between(first, second) -> [ first; second ]
+        match dag.TryFind node with
+        | Some dependencies ->
+            for dependency in dependencies do
+                let dependentNodes =
+                    match dependency with
+                    | Location.Point _ -> []
+                    | Location.Offset(_, from) -> [ from ]
+                    | Location.Between(first, second) -> [ first; second ]
 
-            for n in dependentNodes do
-                if not (seen.Contains n) then
-                    dfs n
+                for n in dependentNodes do
+                    if not (seen.Contains n) then
+                        dfs n
 
-        dfsTrail <- node :: dfsTrail
+            dfsTrail <- node :: dfsTrail
+        | None -> ()
 
     dfs target
 
     let dependencyOrder = List.rev dfsTrail
     let positions = Dictionary<string, Pos>()
 
+    printfn "%A" dependencyOrder
+
     for node in dependencyOrder do
+        printfn "%A" node
+
         let position =
             dag[node]
             |> List.map (fun loc ->
@@ -127,8 +134,33 @@ let private findLocation (dag: Map<string, Location list>) (target: string) =
 
 
 let part1 (lines: string[]) : Pos =
+    let dag = parseInput lines
+    findLocation dag "SHOVEL"
+
+let part2 (lines: string[]) : Pos =
     let input = parseInput lines
 
-    findLocation input "SHOVEL"
+    // In part 2 not every node has an explicit <node> is ... instruction
+    // We have to infer where it is using its presence in other offset instructions
+    let reciprocalOffsets =
+        input
+        |> Map.toSeq
+        |> Seq.collect (fun (key, locs) ->
+            locs
+            |> List.choose (fun loc ->
+                match loc with
+                | Location.Offset(vec, from) -> Some(from, Location.Offset(-vec, key))
+                | _ -> None))
+        |> Seq.groupBy (fun (name, _) -> name)
+        |> Seq.map (fun (name, insArray) -> name, insArray |> Seq.map snd |> List.ofSeq)
+        |> Map.ofSeq
 
-let part2 (_lines: string[]) : int64 = failwith "Not implemented"
+    let merged =
+        (input, reciprocalOffsets)
+        ||> Map.fold (fun acc k v ->
+            acc
+            |> Map.change k (function
+                | Some existing -> Some(existing @ v)
+                | None -> Some v))
+
+    findLocation merged "X"
