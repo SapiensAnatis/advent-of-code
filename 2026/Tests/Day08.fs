@@ -13,4 +13,4 @@ type Day08() =
     [<Fact>]
     member _.``Part 2 example``() =
         let lines = readExampleLines 8
-        Assert.Equal(0L, Day08.part2 lines)
+        Assert.Equal("edebcaac", Day08.part2 lines)

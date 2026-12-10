@@ -4,8 +4,8 @@ open System
 
 type Input =
     { Seed: string
-      PasswordStart: int64
-      PasswordLength: int64 }
+      PasswordStart: int
+      PasswordLength: int }
 
 let parseInput (lines: string[]) =
     let fields =
@@ -27,8 +27,8 @@ type Part1State =
       Text: string }
 
 [<TailCall>]
-let rec getPasswordSegmentImpl (input: Input) (state: Part1State) =
-    if state.Text.Length < int (input.PasswordStart + input.PasswordLength) then
+let rec generateStringImpl (size: int) (state: Part1State) =
+    if state.Text.Length < size then
         let toCopy =
             state.Text
             |> Seq.skip state.CursorPosition
@@ -41,73 +41,60 @@ let rec getPasswordSegmentImpl (input: Input) (state: Part1State) =
               CopySize = state.CopySize + 1
               Text = state.Text + toCopy }
 
-        getPasswordSegmentImpl input newState
+        generateStringImpl size newState
     else
-        state.Text.Substring(int (input.PasswordStart - 1L), int input.PasswordLength)
+        state.Text
 
-let getPasswordSegment (input: Input) =
-    getPasswordSegmentImpl
-        input
+let generateString (size: int) (seed: string) =
+    let state =
         { CursorPosition = 0
           CopySize = 1
-          Text = input.Seed }
+          Text = seed }
+
+    generateStringImpl size state
 
 let part1 (lines: string[]) : string =
     let input = parseInput lines
 
-    getPasswordSegment input
+    generateString (input.PasswordStart + input.PasswordLength) input.Seed
+    |> _.Substring(input.PasswordStart - 1, input.PasswordLength)
 
-let getPosition (input: Input) =
-    // copySourceIdx = n
-    // copyLength = n
-    // copyDestIdx = 0.5n^2 - 0.5n + 8
-    // for the copy that provides the required data, copyDestIdx + copyLength > passwordStart + passwordLength
-    // 0.5n^2 - 0.5n + 8 + n > c
-    // 0.5n^2 + 0.5n + 8 > c
-    // n^2 + n + 16 > 2c
-    // n^2 + n + 16 - 2c > 0
+[<TailCall>]
+let rec reduce (input: Input) (pos: int64) =
+    let seedLength = int64 input.Seed.Length
+    let getStringLength n = seedLength + n * (n + 1L) / 2L
 
-    let c = input.PasswordStart + input.PasswordLength
-    let test n = n * n + n + 16L - 2L * c
+    if pos > seedLength then
+        let g = float (2L * (pos - seedLength))
+        let mutable stepNumber = max 1L (int64 (sqrt g))
 
-    let disc = 8.0 * float c - 63.0
+        // The step number n that creates data at position p must satisfy
+        // L(n-1) < p <= L(n)
 
-    let root = (-1.0 + Math.Sqrt disc) / 2.0
+        while getStringLength (stepNumber - 1L) >= pos do
+            stepNumber <- stepNumber - 1L
 
-    let mutable testValue = root |> Math.Floor |> int64
+        while getStringLength stepNumber < pos do
+            stepNumber <- stepNumber + 1L
 
-    while test testValue <= 0L do
-        testValue <- testValue + 1L
+        let offsetIntoChunk = pos - getStringLength (stepNumber - 1L)
 
-    testValue
+        // Because the chunk is copied from n .. 2n - 1, but is reversed, the data in a
+        // copied chunk at offset x came from 2n - x in the source
+        let newPos = 2L * stepNumber - offsetIntoChunk
+
+        reduce input newPos
+    else
+        pos
+
 
 let part2 (lines: string[]) : string =
     let input = parseInput lines
 
-    let mutable n = input.PasswordStart + 100000000000000L
+    let mutable targetIndex = int64 input.PasswordStart + 100000000000000L
 
-    while n >= 8 do
-        printfn "%d" n
+    let indexes =
+        [| for pos in targetIndex .. targetIndex + (int64 input.PasswordLength - 1L) do
+               int (reduce input pos) |]
 
-        let input =
-            { Seed = input.Seed
-              PasswordStart = n
-              PasswordLength = input.PasswordLength }
-
-        n <- getPosition input
-
-    let input1 =
-        { Seed = input.Seed
-          PasswordStart = 103
-          PasswordLength = 8 }
-
-    let input2 =
-        { Seed = input.Seed
-          PasswordStart = 15
-          PasswordLength = 8 }
-
-    printfn "%s" (getPasswordSegment input1)
-    printfn "%s" (getPasswordSegment input2)
-
-
-    "b"
+    indexes |> Array.map (fun i -> input.Seed[i - 1]) |> String.Concat
