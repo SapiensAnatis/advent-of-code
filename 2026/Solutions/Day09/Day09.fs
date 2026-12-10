@@ -37,8 +37,6 @@ let findTrace (grid: Grid) (pos: Pos) =
         | ValueSome '.' when considerDots -> connectivity <- connectivity ||| Connectivity.Right
         | _ -> ()
 
-
-
         match Grid.tryAt down grid with
         | ValueSome '|'
         | ValueSome 'L'
@@ -100,8 +98,6 @@ let findTrace (grid: Grid) (pos: Pos) =
 
 [<TailCall>]
 let rec fillUnknowns (grid: Grid) =
-    printfn "fillUnknowns with grid\n%O" grid
-
     let changes =
         Grid.allPoints grid
         |> Seq.filter (fun p -> Grid.at p grid = '.')
