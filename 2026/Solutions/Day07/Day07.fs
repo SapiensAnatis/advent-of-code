@@ -103,11 +103,7 @@ let private findLocation (dag: Map<string, Location list>) (target: string) : Po
     let dependencyOrder = List.rev dfsTrail
     let positions = Dictionary<string, Pos>()
 
-    printfn "%A" dependencyOrder
-
     for node in dependencyOrder do
-        printfn "%A" node
-
         let position =
             dag[node]
             |> List.map (fun loc ->
