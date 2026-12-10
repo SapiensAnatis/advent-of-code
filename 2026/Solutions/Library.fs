@@ -2,6 +2,7 @@
 
 open System
 open System.IO
+open System.Text
 
 let private readLines day file =
     File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, $"Day{day:D2}", file))
@@ -14,6 +15,18 @@ type Grid =
     { Width: int
       Height: int
       Cells: char[] }
+
+    override p.ToString() : string =
+        let sb = StringBuilder()
+
+        for y in 0 .. p.Height - 1 do
+            if y > 0 then
+                sb.Append '\n' |> ignore
+
+            sb.Append(p.Cells, y * p.Width, p.Width) |> ignore
+
+        sb.ToString()
+
 
 [<Struct>]
 type Vec =
@@ -82,9 +95,15 @@ module Grid =
             let index = index pos grid
             ValueSome grid.Cells[index]
 
+    let set (pos: Pos) (value: char) (grid: Grid) : unit =
+        if not (inBounds pos grid) then
+            failwith "Out of range grid access"
+
+        grid.Cells[index pos grid] <- value
+
     let allPoints (grid: Grid) : seq<Pos> =
         seq {
-            for x in 0 .. grid.Width - 1 do
-                for y in 0 .. grid.Height - 1 do
+            for y in 0 .. grid.Width - 1 do
+                for x in 0 .. grid.Height - 1 do
                     yield { X = x; Y = y }
         }

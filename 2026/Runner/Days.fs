@@ -12,4 +12,5 @@ let solutions =
         06, [| Day06.part1 >> string; Day06.part2 >> string |]
         07, [| Day07.part1 >> string; Day07.part2 >> string |]
         08, [| Day08.part1 >> string; Day08.part2 >> string |]
+        09, [| Day09.part1 >> string; Day09.part2 >> string |]
     ]
