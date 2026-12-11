@@ -107,3 +107,10 @@ module Grid =
                 for x in 0 .. grid.Height - 1 do
                     yield { X = x; Y = y }
         }
+
+    let cardinalNeighbours (pos: Pos) (grid: Grid) =
+        [| Pos.create (pos.X + 1) pos.Y
+           Pos.create (pos.X - 1) pos.Y
+           Pos.create pos.X (pos.Y + 1)
+           Pos.create pos.X (pos.Y - 1) |]
+        |> Array.filter (fun p -> inBounds p grid)

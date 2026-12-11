@@ -4,6 +4,7 @@ open Library
 
 open System
 open System.Numerics
+open System.Collections.Generic
 
 [<Flags>]
 type Connectivity =
@@ -14,18 +15,6 @@ type Connectivity =
     | DownRight = 8
     | DownLeft = 16
     | UpLeft = 32
-
-module Connectivity =
-    let all =
-        Connectivity.UpDown
-        ||| Connectivity.UpRight
-        ||| Connectivity.LeftRight
-        ||| Connectivity.DownRight
-        ||| Connectivity.DownLeft
-        ||| Connectivity.UpLeft
-
-    let count (p: Connectivity) = BitOperations.PopCount(uint32 p)
-
 
 let connectsUp (c: char) =
     match c with
@@ -83,7 +72,13 @@ let getConnectivity pos grid =
     let leftMask =
         Connectivity.LeftRight ||| Connectivity.UpLeft ||| Connectivity.DownLeft
 
-    let mutable possible = Connectivity.all
+    let mutable possible =
+        Connectivity.UpDown
+        ||| Connectivity.UpRight
+        ||| Connectivity.LeftRight
+        ||| Connectivity.DownRight
+        ||| Connectivity.DownLeft
+        ||| Connectivity.UpLeft
 
     match Grid.tryAt up grid with
     | ValueSome(ConnectsDown true) -> possible <- possible &&& aboveMask
@@ -113,19 +108,15 @@ let findTrace (grid: Grid) (pos: Pos) =
     // like Connectivity.UpRight & Connectivity.Right. Simply ignoring these results should make our
     // placements correct
 
-    let charFromConnectivity conn =
-        match conn with
-        | Connectivity.UpDown -> ValueSome '|'
-        | Connectivity.LeftRight -> ValueSome '-'
-        | Connectivity.UpRight -> ValueSome 'L'
-        | Connectivity.DownLeft -> ValueSome '7'
-        | Connectivity.DownRight -> ValueSome 'F'
-        | Connectivity.UpLeft -> ValueSome 'J'
-        | _ -> ValueNone
+    match getConnectivity pos grid with
+    | Connectivity.UpDown -> ValueSome '|'
+    | Connectivity.LeftRight -> ValueSome '-'
+    | Connectivity.UpRight -> ValueSome 'L'
+    | Connectivity.DownLeft -> ValueSome '7'
+    | Connectivity.DownRight -> ValueSome 'F'
+    | Connectivity.UpLeft -> ValueSome 'J'
+    | _ -> ValueNone
 
-    let conn = getConnectivity pos grid
-
-    charFromConnectivity conn
 
 
 [<TailCall>]
@@ -171,4 +162,127 @@ let part1 (lines: string[]) : int64 =
 
     getPrintTime grid
 
-let part2 (_lines: string[]) : int64 = failwith "Not implemented"
+type DfsStep =
+    | Go
+    | Update of ChangeSquare: char
+    | Undo of OriginalSquare: Option<char>
+
+let backtrackingDfs (grid: Grid) =
+    let initialPos =
+        Grid.allPoints grid |> Seq.filter (fun p -> Grid.at p grid <> '#') |> Seq.head
+
+    let seen = HashSet<Pos>()
+    let stack = Stack<Pos * DfsStep> [ (initialPos, Go) ]
+
+    let mutable success = false
+
+    let expectedPathLength =
+        Grid.allPoints grid |> Seq.filter (fun p -> Grid.at p grid <> '#') |> Seq.length
+
+    while stack.Count <> 0 && not success do
+        let pos, step = stack.Pop()
+
+        match step with
+        | Undo original ->
+            match original with
+            | Some c -> Grid.set pos c grid
+            | None -> ()
+
+            seen.Remove pos |> ignore // We may fail to remove if we have an Undo from a Go followed by an Undo from an Update right afterwards for the same square
+        | Update changeSquare ->
+            let original = Grid.at pos grid
+            Grid.set pos changeSquare grid
+            stack.Push(pos, Undo(Some original))
+
+            // Check we haven't blocked off any nodes. For example, if we have just changed
+            //
+            // F-.. -> F--.
+            // L-J#    L-J#
+            //
+            // We know this is incorrect because the J is now blocked and can never become part of the cycle.
+            // Each node must have an entry and an exit.
+
+            let brokenConnectivity =
+                Grid.cardinalNeighbours pos grid
+                |> Array.exists (fun f -> getConnectivity f grid = Connectivity.None)
+
+            if not brokenConnectivity then
+                stack.Push(pos, Go)
+        | Go ->
+            if not (seen.Add pos) then
+                failwithf
+                    "Instruction %A encountered duplicate square (should have checked when enumerating neighbours)"
+                    (pos, step)
+
+
+            stack.Push(pos, Undo None)
+
+            let square = Grid.at pos grid
+
+            let availableMoves =
+                match square with
+                | '|' -> [| Vec.create 0 1; Vec.create 0 -1 |]
+                | '-' -> [| Vec.create 1 0; Vec.create -1 0 |]
+                | 'F' -> [| Vec.create +1 0; Vec.create 0 1 |]
+                | '7' -> [| Vec.create -1 0; Vec.create 0 1 |]
+                | 'L' -> [| Vec.create 1 0; Vec.create 0 -1 |]
+                | 'J' -> [| Vec.create -1 0; Vec.create 0 -1 |]
+                | _ -> failwithf "Encountered unexpected square %c" square
+
+
+            let availableSquares =
+                availableMoves
+                |> Array.map (fun m -> pos + m)
+                |> Array.filter (fun p -> Grid.inBounds p grid)
+
+            if Array.contains initialPos availableSquares && seen.Count = expectedPathLength then
+                success <- true
+            else
+                let newSquares = availableSquares |> Array.filter (seen.Contains >> not)
+
+                printfn "Seen: %d / %d" seen.Count expectedPathLength
+
+                for newPos in newSquares do
+                    if Grid.at newPos grid = '.' then
+                        let conn = getConnectivity newPos grid
+
+                        if conn.HasFlag Connectivity.UpDown then
+                            stack.Push(newPos, Update '|')
+
+                        if conn.HasFlag Connectivity.UpRight then
+                            stack.Push(newPos, Update 'L')
+
+                        if conn.HasFlag Connectivity.LeftRight then
+                            stack.Push(newPos, Update '-')
+
+                        if conn.HasFlag Connectivity.DownRight then
+                            stack.Push(newPos, Update 'F')
+
+                        if conn.HasFlag Connectivity.DownLeft then
+                            stack.Push(newPos, Update '7')
+
+                        if conn.HasFlag Connectivity.UpLeft then
+                            stack.Push(newPos, Update 'J')
+
+                    else
+                        stack.Push(newPos, Go)
+
+    // printfn "Stack: %A" stack
+
+    if success then Ok() else Error "Failed to find loop"
+
+
+let part2 (lines: string[]) : int64 =
+    let grid = Grid.ofLines lines
+
+    fillUnknowns grid
+
+    // printfn "%O" grid
+
+    match backtrackingDfs grid with
+    | Ok _ -> ()
+    | Error e -> failwith e
+
+    // printf "%O" grid
+
+    getPrintTime grid
