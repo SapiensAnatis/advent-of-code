@@ -3,97 +3,129 @@ module Solutions.Day09
 open Library
 
 open System
+open System.Numerics
 
 [<Flags>]
 type Connectivity =
     | None = 0
-    | Up = 1
-    | Right = 2
-    | Down = 4
-    | Left = 8
+    | UpDown = 1
+    | UpRight = 2
+    | LeftRight = 4
+    | DownRight = 8
+    | DownLeft = 16
+    | UpLeft = 32
+
+module Connectivity =
+    let all =
+        Connectivity.UpDown
+        ||| Connectivity.UpRight
+        ||| Connectivity.LeftRight
+        ||| Connectivity.DownRight
+        ||| Connectivity.DownLeft
+        ||| Connectivity.UpLeft
+
+    let count (p: Connectivity) = BitOperations.PopCount(uint32 p)
 
 
-let getConnectivity pos grid considerDots =
-    let mutable connectivity = Connectivity.None
+let connectsUp (c: char) =
+    match c with
+    | '|'
+    | 'L'
+    | 'J' -> true
+    | _ -> false
 
-    let above = Pos.create pos.X (pos.Y - 1)
+let (|ConnectsUp|) = connectsUp
+
+let connectsRight (c: char) =
+    match c with
+    | '-'
+    | 'L'
+    | 'F' -> true
+    | _ -> false
+
+let (|ConnectsRight|) = connectsRight
+
+let connectsDown (c: char) =
+    match c with
+    | '|'
+    | '7'
+    | 'F' -> true
+    | _ -> false
+
+let (|ConnectsDown|) = connectsDown
+
+let connectsLeft (c: char) =
+    match c with
+    | '-'
+    | '7'
+    | 'J' -> true
+    | _ -> false
+
+let (|ConnectsLeft|) = connectsLeft
+
+let getConnectivity pos grid =
+    let up = Pos.create pos.X (pos.Y - 1)
+
     let right = Pos.create (pos.X + 1) pos.Y
+
     let down = Pos.create pos.X (pos.Y + 1)
+
     let left = Pos.create (pos.X - 1) pos.Y
 
-    match Grid.tryAt above grid with
-    | ValueSome '|'
-    | ValueSome '7'
-    | ValueSome 'F' -> connectivity <- connectivity ||| Connectivity.Up
-    | ValueSome '.' when considerDots -> connectivity <- connectivity ||| Connectivity.Up
-    | _ -> ()
+    let aboveMask = Connectivity.UpDown ||| Connectivity.UpLeft ||| Connectivity.UpRight
 
+    let rightMask =
+        Connectivity.LeftRight ||| Connectivity.UpRight ||| Connectivity.DownRight
+
+    let downMask =
+        Connectivity.UpDown ||| Connectivity.DownLeft ||| Connectivity.DownRight
+
+    let leftMask =
+        Connectivity.LeftRight ||| Connectivity.UpLeft ||| Connectivity.DownLeft
+
+    let mutable possible = Connectivity.all
+
+    match Grid.tryAt up grid with
+    | ValueSome(ConnectsDown true) -> possible <- possible &&& aboveMask
+    | ValueSome '.' -> ()
+    | _ -> possible <- possible &&& ~~~aboveMask
 
     match Grid.tryAt right grid with
-    | ValueSome '-'
-    | ValueSome '7'
-    | ValueSome 'J' -> connectivity <- connectivity ||| Connectivity.Right
-    | ValueSome '.' when considerDots -> connectivity <- connectivity ||| Connectivity.Right
-    | _ -> ()
+    | ValueSome(ConnectsLeft true) -> possible <- possible &&& rightMask
+    | ValueSome '.' -> ()
+    | _ -> possible <- possible &&& ~~~rightMask
 
     match Grid.tryAt down grid with
-    | ValueSome '|'
-    | ValueSome 'L'
-    | ValueSome 'J' -> connectivity <- connectivity ||| Connectivity.Down
-    | ValueSome '.' when considerDots -> connectivity <- connectivity ||| Connectivity.Down
-    | _ -> ()
-
+    | ValueSome(ConnectsUp true) -> possible <- possible &&& downMask
+    | ValueSome '.' -> ()
+    | _ -> possible <- possible &&& ~~~downMask
 
     match Grid.tryAt left grid with
-    | ValueSome '-'
-    | ValueSome 'F'
-    | ValueSome 'L' -> connectivity <- connectivity ||| Connectivity.Left
-    | ValueSome '.' when considerDots -> connectivity <- connectivity ||| Connectivity.Left
-    | _ -> ()
+    | ValueSome(ConnectsRight true) -> possible <- possible &&& leftMask
+    | ValueSome '.' -> ()
+    | _ -> possible <- possible &&& ~~~leftMask
 
-    connectivity
+    possible
 
 let findTrace (grid: Grid) (pos: Pos) =
 
     // If we have too many ambiguous spaces adjacent to the square, we will have something that does not make sense,
-    // like Connectivity.Up & Connectivity.Right & Connectivity.Left. Simply ignoring these results should make our
+    // like Connectivity.UpRight & Connectivity.Right. Simply ignoring these results should make our
     // placements correct
 
     let charFromConnectivity conn =
-        if conn = (Connectivity.Up ||| Connectivity.Down) then
-            ValueSome '|'
-        else if conn = (Connectivity.Left ||| Connectivity.Right) then
-            ValueSome '-'
-        else if conn = (Connectivity.Down ||| Connectivity.Right) then
-            ValueSome 'F'
-        else if conn = (Connectivity.Down ||| Connectivity.Left) then
-            ValueSome '7'
-        else if conn = (Connectivity.Up ||| Connectivity.Right) then
-            ValueSome 'L'
-        else if conn = (Connectivity.Up ||| Connectivity.Left) then
-            ValueSome 'J'
-        else
-            ValueNone
+        match conn with
+        | Connectivity.UpDown -> ValueSome '|'
+        | Connectivity.LeftRight -> ValueSome '-'
+        | Connectivity.UpRight -> ValueSome 'L'
+        | Connectivity.DownLeft -> ValueSome '7'
+        | Connectivity.DownRight -> ValueSome 'F'
+        | Connectivity.UpLeft -> ValueSome 'J'
+        | _ -> ValueNone
 
-    // Don't consider dots initially. For in the example input we have
-    //
-    // F.7
-    // L..
-    //
-    // The square between F and 7 is unequivocally -, but considering the dot below it will cause no connection to be made
-    // because we think we might be able to connect 3 ways
+    let conn = getConnectivity pos grid
 
-    let noDotsConnectivity = getConnectivity pos grid false
-
-    match charFromConnectivity noDotsConnectivity with
-    | ValueSome c -> ValueSome c
-    | _ ->
-        let dotsConnectivity = getConnectivity pos grid true
-
-        match charFromConnectivity dotsConnectivity with
-        | ValueSome c -> ValueSome c
-        | ValueNone -> ValueNone
-
+    charFromConnectivity conn
 
 
 [<TailCall>]
